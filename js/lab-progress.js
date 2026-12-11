@@ -11,8 +11,8 @@
 
     const EXPERIMENTS = [
         { id: 1, unit: 1, title: 'BRAVLAT: Bravais Lattice Explorer', file: 'experiments/experiment-1.html' },
-        { id: 2, unit: 1, title: 'CRYSTAVIZ: 3D Crystal Structure Visualizer', file: 'experiments/experiment-2.html' },
-        { id: 3, unit: 1, title: 'CRYSTAVIZ: Crystal Defects Visualizer', file: 'experiments/experiment-3.html' },
+        { id: 2, unit: 1, title: '3D Crystal Structure Visualizer', file: 'experiments/experiment-2.html' },
+        { id: 3, unit: 1, title: 'Crystal Defects Visualizer', file: 'experiments/experiment-3.html' },
         { id: 4, unit: 1, title: 'Point Defects Simulator', file: 'experiments/experiment-4.html' },
         { id: 5, unit: 1, title: 'Strengthening Mechanisms Simulator', file: 'experiments/experiment-5.html' },
         { id: 6, unit: 2, title: 'Binary Phase Diagram Tool', file: 'experiments/experiment-6.html' },
