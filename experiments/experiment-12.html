@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 12 - Martensite Formation | BVRIT Virtual Lab</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/experiment-shell.css">
+</head>
+<body class="lab-body">
+    <header class="lab-header">
+        <div class="lab-brand">
+            <a href="../index.html" class="lab-logo-link" title="Return to Virtual Lab Homepage"><img src="../bvrit-logo.png" alt="BVRIT Logo"></a>
+            <div>
+                <div class="lab-eyebrow">Unit III · Experiment 12</div>
+                <h1 class="lab-title">Martensite Formation Simulator</h1>
+            </div>
+        </div>
+        <div class="exp-nav-actions"></div>
+    </header>
+
+    <main class="lab-shell">
+        <aside class="lab-sidebar">
+            <div class="lab-card">
+                <div class="lab-card-title"><span>Alloy &amp; Quench Presets</span> <i class="fas fa-bolt"></i></div>
+                <div class="preset-grid">
+                    <button class="preset-btn" onclick="sim.preset(0.20, 25, this)">0.20% C (Lath)</button>
+                    <button class="preset-btn active" onclick="sim.preset(0.80, 25, this)">0.80% C (Mixed)</button>
+                    <button class="preset-btn" onclick="sim.preset(1.10, 25, this)">1.10% C (Plate + γ_ret)</button>
+                    <button class="preset-btn" onclick="sim.preset(1.10, -80, this)">1.10% C Sub-zero (−80°C)</button>
+                </div>
+            </div>
+
+            <div class="lab-card">
+                <div class="lab-card-title"><span>Parameters</span> <i class="fas fa-sliders-h"></i></div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Carbon Content (wt% C)</span><span class="ctrl-val" id="val-C">0.80%</span></div>
+                    <input type="range" class="lab-range" id="rng-C" min="0.05" max="1.30" step="0.05" value="0.80" oninput="sim.onManual()">
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Quench Temperature (Tq)</span><span class="ctrl-val" id="val-Tq">25 °C</span></div>
+                    <input type="range" class="lab-range" id="rng-Tq" min="-150" max="500" step="5" value="25" oninput="sim.onManual()">
+                </div>
+                <div class="formula-box">
+                    Ms ≈ 539 − 423·(%C) °C<br>
+                    c/a = 1.000 + 0.045·(%C)<br>
+                    f_M = 1 − exp(−0.011·(Ms − Tq))
+                </div>
+            </div>
+        </aside>
+
+        <section class="lab-main">
+            <div class="overview-banner">
+                <span class="ov-label"><i class="fas fa-bullseye"></i> Experiment Overview &amp; Objective</span>
+                <p>Explore the diffusionless shear transformation from FCC Austenite (γ) to Body-Centered Tetragonal (BCT) Martensite (α′), analyzing carbon-driven tetragonality (c/a), Ms/Mf shifts, and Koistinen–Marburger fraction curves.</p>
+            </div>
+            <div class="metrics-grid" id="metrics-grid"></div>
+
+            <div class="lab-card stage-card">
+                <div class="stage-header">
+                    <div>
+                        <h2>Bain Lattice Distortion (FCC → BCT) &amp; Athermal Transformation</h2>
+                        <p>Observe how trapped carbon atoms stretch the c-axis into Body-Centered Tetragonal (BCT) martensite without diffusion.</p>
+                    </div>
+                </div>
+                <div class="canvas-grid-2">
+                    <div class="canvas-frame"><canvas id="bainCanvas" width="520" height="380"></canvas></div>
+                    <div class="canvas-frame"><canvas id="kmCanvas" width="520" height="380"></canvas></div>
+                </div>
+            </div>
+
+            <div class="theory-grid">
+                <div class="theory-box">
+                    <h4><i class="fas fa-atom"></i> Diffusionless Shear Mechanism</h4>
+                    <p>When austenite (FCC) is quenched faster than the critical cooling rate, carbon cannot diffuse out to form pearlite. Instead, the lattice undergoes a rapid, cooperative shear (<strong>Bain distortion</strong>) at near-sonic speed into supersaturated <strong>BCT martensite</strong>.</p>
+                </div>
+                <div class="theory-box">
+                    <h4><i class="fas fa-snowflake"></i> Athermal Kinetics &amp; Retained Austenite</h4>
+                    <ul>
+                        <li>Martensite fraction depends strictly on <strong>temperature Tq below Ms</strong>, not holding time.</li>
+                        <li>High-carbon steels push <strong>Mf below room temperature</strong>, leaving soft retained austenite unless sub-zero quenched.</li>
+                        <li>Tetragonality (c/a &gt; 1) creates intense dislocation-pinning strain and extreme hardness.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="quiz-container"></div>
+        </section>
+    </main>
+
+    <script src="../js/lab-progress.js"></script>
+    <script>
+    class MartensiteSim {
+        constructor() {
+            this.bainCvs = document.getElementById('bainCanvas');
+            this.kmCvs = document.getElementById('kmCanvas');
+            this.update();
+        }
+
+        onManual() {
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            this.update();
+        }
+
+        preset(c, tq, btn) {
+            document.getElementById('rng-C').value = c;
+            document.getElementById('rng-Tq').value = tq;
+            btn.parentElement.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            this.update();
+        }
+
+        calc(C, Tq) {
+            const Ms = 539 - 423 * C;
+            const Mf = Ms - 215;
+            const ca = 1.0 + 0.045 * C;
+            const fM = Tq >= Ms ? 0 : (1 - Math.exp(-0.011 * (Ms - Tq)));
+            const retGamma = 1 - fM;
+            const morph = C < 0.60 ? 'Lath Martensite' : C <= 1.00 ? 'Mixed Lath + Plate' : 'Plate (Twinned) Martensite';
+            const hrc = fM === 0 ? 18 : (24 + 40 * Math.min(1, C / 0.80)) * Math.pow(fM, 0.35);
+            return { Ms, Mf, ca, fM, retGamma, morph, hrc };
+        }
+
+        update() {
+            const C = parseFloat(document.getElementById('rng-C').value);
+            const Tq = parseFloat(document.getElementById('rng-Tq').value);
+            document.getElementById('val-C').textContent = C.toFixed(2) + '%';
+            document.getElementById('val-Tq').textContent = Tq + ' °C';
+
+            const r = this.calc(C, Tq);
+            document.getElementById('metrics-grid').innerHTML = `
+                <div class="metric-card"><div class="metric-label">Martensite Fraction (f_M)</div><div class="metric-value">${(r.fM * 100).toFixed(1)}%</div><div class="metric-sub">Retained γ: ${(r.retGamma * 100).toFixed(1)}%</div></div>
+                <div class="metric-card"><div class="metric-label">Ms / Mf Temperatures</div><div class="metric-value">${r.Ms.toFixed(0)}° / ${r.Mf.toFixed(0)}°C</div><div class="metric-sub">${Tq >= r.Ms ? 'Above Ms (100% γ)' : 'Active shear range'}</div></div>
+                <div class="metric-card"><div class="metric-label">BCT Tetragonality (c/a)</div><div class="metric-value">${r.ca.toFixed(3)}</div><div class="metric-sub">BCC is 1.000</div></div>
+                <div class="metric-card"><div class="metric-label">Morphology &amp; Hardness</div><div class="metric-value" style="font-size:0.9rem;">${r.morph}</div><div class="metric-sub">Est. ${r.hrc.toFixed(1)} HRC</div></div>
+            `;
+
+            this.drawBain(C, Tq, r);
+            this.drawKM(C, Tq, r);
+        }
+
+        drawBain(C, Tq, r) {
+            const ctx = this.bainCvs.getContext('2d');
+            const W = this.bainCvs.width, H = this.bainCvs.height;
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', text: '#fff', muted: '#cbd5e1' };
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, W, H);
+
+            ctx.fillStyle = tc.text; ctx.font = '700 12px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillText('Bain Distortion: FCC Austenite (γ) → BCT Martensite (α′)', W / 2, 24);
+
+            // Left: FCC unit cell projection
+            const lx = 130, ly = 175, a0 = 96;
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+            ctx.strokeRect(lx - a0 / 2, ly - a0 / 2, a0, a0);
+            [[0,0],[1,0],[0,1],[1,1],[0.5,0.5]].forEach(([u, v]) => {
+                ctx.beginPath(); ctx.arc(lx - a0/2 + u*a0, ly - a0/2 + v*a0, 11, 0, Math.PI*2);
+                ctx.fillStyle = '#38bdf8'; ctx.fill();
+            });
+            ctx.fillStyle = '#38bdf8'; ctx.font = '600 11px Consolas, monospace';
+            ctx.fillText('FCC γ (c/a = 1.00)', lx, ly + a0/2 + 28);
+
+            // Arrow
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(210, ly); ctx.lineTo(278, ly); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(278, ly); ctx.lineTo(266, ly - 7); ctx.lineTo(266, ly + 7); ctx.closePath();
+            ctx.fillStyle = '#fbbf24'; ctx.fill();
+            ctx.font = '600 10px Consolas, monospace';
+            ctx.fillText('Shear', 244, ly - 12);
+
+            // Right: Transformed BCT cell (stretches smoothly as fM > 0)
+            const rx = 385, ry = 175;
+            const bw = 82;
+            const effectiveRatio = 1 + (r.ca - 1) * (r.fM > 0.02 ? 1 : 0);
+            const bh = bw * (1 + (effectiveRatio - 1) * 8.5);
+            const isMart = r.fM > 0.02;
+            ctx.strokeStyle = isMart ? '#fb7185' : '#38bdf8'; ctx.lineWidth = 2.5;
+            ctx.strokeRect(rx - bw / 2, ry - bh / 2, bw, bh);
+
+            [[0,0],[1,0],[0,1],[1,1],[0.5,0.5]].forEach(([u, v]) => {
+                ctx.beginPath(); ctx.arc(rx - bw/2 + u*bw, ry - bh/2 + v*bh, 11, 0, Math.PI*2);
+                ctx.fillStyle = isMart ? '#fb7185' : '#38bdf8'; ctx.fill();
+            });
+
+            // Trapped octahedral carbon atoms
+            const numC = Math.max(1, Math.round(C * 3));
+            for (let i = 0; i < numC; i++) {
+                const cyPos = i === 0 ? ry : (i === 1 ? ry - bh/2 : ry + bh/2);
+                const cxPos = i === 0 ? rx - bw/2 : rx;
+                ctx.beginPath(); ctx.arc(cxPos, cyPos, 5.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#fbbf24'; ctx.fill();
+            }
+
+            ctx.fillStyle = isMart ? '#fb7185' : '#38bdf8'; ctx.font = '600 11px Consolas, monospace';
+            ctx.fillText(isMart ? `BCT α′ (c/a = ${r.ca.toFixed(3)})` : 'Untransformed FCC γ (Tq ≥ Ms)', rx, ry + bh/2 + 24);
+
+            // Phase transformation progress bar at bottom
+            const bx = 50, bwBar = W - 100, by = H - 56, bhBar = 20;
+            const mPx = r.fM * bwBar;
+            ctx.fillStyle = '#fb7185'; ctx.fillRect(bx, by, mPx, bhBar);
+            ctx.fillStyle = '#1e3a5f'; ctx.fillRect(bx + mPx, by, bwBar - mPx, bhBar);
+            ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bwBar, bhBar);
+            ctx.fillStyle = '#f8fafc'; ctx.font = '600 10px Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillText(`Martensite α′: ${(r.fM*100).toFixed(1)}%   |   Retained Austenite γ: ${(r.retGamma*100).toFixed(1)}%`, W / 2, H - 14);
+        }
+
+        drawKM(C, Tq, r) {
+            const ctx = this.kmCvs.getContext('2d');
+            const W = this.kmCvs.width, H = this.kmCvs.height;
+            const pad = { l: 58, r: 22, t: 34, b: 46 };
+            const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+            const tMin = -150, tMax = 500;
+            const mapX = t => pad.l + ((t - tMin) / (tMax - tMin)) * pw;
+            const mapY = f => pad.t + ph - f * ph;
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', grid: 'rgba(255,255,255,0.16)', axis: '#9ca3af', text: '#fff', muted: '#cbd5e1' };
+
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, W, H);
+
+            ctx.strokeStyle = tc.grid; ctx.lineWidth = 1;
+            [-100, 0, 100, 200, 300, 400].forEach(t => {
+                const x = mapX(t); ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+                ctx.fillStyle = tc.muted; ctx.font = '600 11px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'center';
+                ctx.fillText(t + '°', x, pad.t + ph + 16);
+            });
+            [0, 25, 50, 75, 100].forEach(p => {
+                const y = mapY(p / 100); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+                ctx.fillStyle = tc.muted; ctx.font = '600 11px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'right';
+                ctx.fillText(p + '%', pad.l - 6, y + 4);
+            });
+
+            ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
+
+            // Curve
+            ctx.beginPath();
+            for (let t = tMin; t <= tMax; t += 5) {
+                const f = t >= r.Ms ? 0 : (1 - Math.exp(-0.011 * (r.Ms - t)));
+                const px = mapX(t), py = mapY(f);
+                if (t === tMin) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.strokeStyle = '#00c9a7'; ctx.lineWidth = 3; ctx.stroke();
+
+            // Ms line
+            const msX = mapX(r.Ms);
+            ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(msX, pad.t); ctx.lineTo(msX, pad.t + ph); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#fbbf24'; ctx.font = '600 10px Consolas, monospace'; ctx.textAlign = 'left';
+            ctx.fillText(`Ms=${r.Ms.toFixed(0)}°C`, msX + 4, pad.t + 14);
+
+            // Current point
+            const px = mapX(Tq), py = mapY(r.fM);
+            ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2);
+            ctx.fillStyle = '#fb7185'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc'; ctx.font = '700 11px Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillText('Koistinen–Marburger: % Martensite vs. Quench Temp (Tq)', pad.l + pw / 2, 20);
+            ctx.fillStyle = '#cbd5e1'; ctx.fillText('Quench Temperature Tq (°C)', pad.l + pw / 2, H - 10);
+        }
+    }
+
+    const sim = new MartensiteSim();
+    LabProgress.mountExperimentNav(12);
+    window.addEventListener('labthemechange', () => sim.update());
+    LabProgress.mountQuiz('quiz-container', 12, [
+        {
+            q: 'What crystal structure does martensite possess in carbon steels?',
+            options: ['Face-Centered Cubic (FCC)', 'Body-Centered Tetragonal (BCT)', 'Hexagonal Close-Packed (HCP)'],
+            answer: 1,
+            explain: 'Trapped interstitial carbon prevents relaxation to BCC, distorting the cell into Body-Centered Tetragonal (BCT).'
+        },
+        {
+            q: 'Increasing carbon content in steel causes the martensite start temperature (Ms) to:',
+            options: ['Decrease significantly', 'Increase above 912 °C', 'Stay constant at 727 °C'],
+            answer: 0,
+            explain: 'By Andrews\' relation Ms ≈ 539 − 423(%C), higher carbon lowers Ms and can push Mf below room temperature.'
+        }
+    ]);
+    </script>
+</body>
+</html>

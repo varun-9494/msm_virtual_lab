@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 5 - Strengthening Mechanisms Simulator | BVRIT Virtual Lab</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/experiment-shell.css">
+</head>
+<body class="lab-body">
+    <header class="lab-header">
+        <div class="lab-brand">
+            <a href="../index.html" class="lab-logo-link" title="Return to Virtual Lab Homepage"><img src="../bvrit-logo.png" alt="BVRIT Logo"></a>
+            <div>
+                <div class="lab-eyebrow">Unit I · Experiment 5</div>
+                <h1 class="lab-title">Strengthening Mechanisms Simulator</h1>
+            </div>
+        </div>
+        <div class="exp-nav-actions"></div>
+    </header>
+
+    <main class="lab-shell">
+        <aside class="lab-sidebar">
+            <div class="lab-card">
+                <div class="lab-card-title"><span>Base Metal &amp; Mechanism Focus</span> <i class="fas fa-hammer"></i></div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Base Alloy Matrix</span></div>
+                    <select class="lab-select" id="sel-base" onchange="sim.update()">
+                        <option value="steel">Low-Carbon Steel (σ₀ = 110 MPa, ky = 17.4)</option>
+                        <option value="cu">Pure Copper / Brass (σ₀ = 45 MPa, ky = 3.5)</option>
+                        <option value="al">Aluminium Alloy (σ₀ = 55 MPa, ky = 4.2)</option>
+                    </select>
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Quick Comparison Presets</span></div>
+                    <div class="preset-grid">
+                        <button class="preset-btn active" onclick="sim.preset('annealed', this)">Annealed Base</button>
+                        <button class="preset-btn" onclick="sim.preset('finegrain', this)">Fine Grain (HP)</button>
+                        <button class="preset-btn" onclick="sim.preset('coldwork', this)">45% Cold Work</button>
+                        <button class="preset-btn" onclick="sim.preset('peakaged', this)">Peak-Aged Alloy</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lab-card">
+                <div class="lab-card-title"><span>Strengthening Parameters</span> <i class="fas fa-sliders-h"></i></div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Grain Size (d)</span><span class="ctrl-val" id="val-d">80 µm</span></div>
+                    <input type="range" class="lab-range" id="rng-d" min="5" max="200" step="5" value="80" oninput="sim.onManual()">
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Solute Concentration (c)</span><span class="ctrl-val" id="val-c">0.0 wt%</span></div>
+                    <input type="range" class="lab-range" id="rng-c" min="0" max="20" step="0.5" value="0" oninput="sim.onManual()">
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Cold Work (%CW)</span><span class="ctrl-val" id="val-cw">0%</span></div>
+                    <input type="range" class="lab-range" id="rng-cw" min="0" max="60" step="2" value="0" oninput="sim.onManual()">
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Precipitation Aging State</span></div>
+                    <select class="lab-select" id="sel-precip" onchange="sim.onManual()">
+                        <option value="none">None (Single-Phase Solid Solution)</option>
+                        <option value="under">Underaged (Fine coherent zones — shearing)</option>
+                        <option value="peak">Peak Aged (Optimal spacing — max strength)</option>
+                        <option value="over">Overaged (Coarse precipitates — Orowan bowing)</option>
+                    </select>
+                </div>
+                <div class="formula-box">
+                    σy = σ₀ + ky·d⁻¹/² + Kss·c¹/² + αGb√ρ + Δσppt
+                </div>
+            </div>
+        </aside>
+
+        <section class="lab-main">
+            <div class="overview-banner">
+                <span class="ov-label"><i class="fas fa-bullseye"></i> Experiment Overview &amp; Objective</span>
+                <p>Compare Grain Boundary (Hall–Petch), Solid Solution, Cold Work (Strain Hardening), and Precipitation Hardening mechanisms and observe the trade-off between yield strength (σy) and ductility (%EL).</p>
+            </div>
+            <div class="metrics-grid" id="metrics-grid"></div>
+
+            <div class="lab-card stage-card">
+                <div class="stage-header">
+                    <div>
+                        <h2>Microstructure Obstacles &amp; Stress–Strain Response</h2>
+                        <p>Left: Live dislocation glide hindered by grain boundaries, solute atoms, tangles, and precipitates. Right: Engineering stress–strain curve.</p>
+                    </div>
+                </div>
+                <div class="canvas-grid-2">
+                    <div class="canvas-frame"><canvas id="microCanvas" width="540" height="360"></canvas></div>
+                    <div class="canvas-frame"><canvas id="curveCanvas" width="540" height="360"></canvas></div>
+                </div>
+            </div>
+
+            <div class="theory-grid">
+                <div class="theory-box">
+                    <h4><i class="fas fa-bullseye"></i> Core Principle</h4>
+                    <p>Plastic deformation occurs by dislocation motion. Every strengthening mechanism raises yield strength by introducing obstacles—grain boundaries, solute strain fields, other dislocations, or precipitates—that impede dislocation glide.</p>
+                </div>
+                <div class="theory-box">
+                    <h4><i class="fas fa-balance-scale"></i> Strength vs. Ductility Trade-off</h4>
+                    <ul>
+                        <li><strong>Grain refinement</strong> uniquely boosts <em>both</em> yield strength and toughness.</li>
+                        <li><strong>Cold work</strong> sharply raises yield strength by increasing dislocation density (10¹⁰ → 10¹⁴ m⁻²), but reduces ductility (%EL).</li>
+                        <li><strong>Overaging</strong> coarsens precipitates, increasing inter-particle spacing and lowering Orowan stress.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="quiz-container"></div>
+        </section>
+    </main>
+
+    <script src="../js/lab-progress.js"></script>
+    <script>
+    const BASE_METALS = {
+        steel: { name: 'Low-C Steel', sigma0: 110, ky: 17.4, kss: 35, cwFactor: 420, baseEl: 34, E: 205 },
+        cu:    { name: 'Cu / Brass',  sigma0: 45,  ky: 3.5,  kss: 28, cwFactor: 290, baseEl: 45, E: 115 },
+        al:    { name: 'Al Alloy',    sigma0: 55,  ky: 4.2,  kss: 24, cwFactor: 210, baseEl: 26, E: 70 }
+    };
+
+    const PRECIP_BONUS = {
+        none:  { dSig: 0,   elDrop: 0, label: 'None' },
+        under: { dSig: 95,  elDrop: 4, label: 'Underaged' },
+        peak:  { dSig: 185, elDrop: 8, label: 'Peak Aged' },
+        over:  { dSig: 80,  elDrop: 3, label: 'Overaged' }
+    };
+
+    class StrengtheningSim {
+        constructor() {
+            this.microCvs = document.getElementById('microCanvas');
+            this.curveCvs = document.getElementById('curveCanvas');
+            this.t = 0;
+            this.state = {};
+            this.update();
+            this.animate();
+        }
+
+        onManual() {
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            this.update();
+        }
+
+        preset(name, btn) {
+            btn.parentElement.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            if (name === 'annealed') {
+                document.getElementById('rng-d').value = 120;
+                document.getElementById('rng-c').value = 0;
+                document.getElementById('rng-cw').value = 0;
+                document.getElementById('sel-precip').value = 'none';
+            } else if (name === 'finegrain') {
+                document.getElementById('rng-d').value = 10;
+                document.getElementById('rng-c').value = 0;
+                document.getElementById('rng-cw').value = 0;
+                document.getElementById('sel-precip').value = 'none';
+            } else if (name === 'coldwork') {
+                document.getElementById('rng-d').value = 80;
+                document.getElementById('rng-c').value = 2;
+                document.getElementById('rng-cw').value = 45;
+                document.getElementById('sel-precip').value = 'none';
+            } else if (name === 'peakaged') {
+                document.getElementById('rng-d').value = 35;
+                document.getElementById('rng-c').value = 4.5;
+                document.getElementById('rng-cw').value = 10;
+                document.getElementById('sel-precip').value = 'peak';
+            }
+            this.update();
+        }
+
+        update() {
+            const baseKey = document.getElementById('sel-base').value;
+            const base = BASE_METALS[baseKey];
+            const dUm = parseFloat(document.getElementById('rng-d').value);
+            const c = parseFloat(document.getElementById('rng-c').value);
+            const cw = parseFloat(document.getElementById('rng-cw').value);
+            const precipKey = document.getElementById('sel-precip').value;
+            const precip = PRECIP_BONUS[precipKey];
+
+            document.getElementById('val-d').textContent = dUm + ' µm';
+            document.getElementById('val-c').textContent = c.toFixed(1) + ' wt%';
+            document.getElementById('val-cw').textContent = cw + '%';
+
+            const dMm = dUm / 1000;
+            const dHP = base.ky / Math.sqrt(dMm);
+            const dSS = base.kss * Math.sqrt(c);
+            const dCW = base.cwFactor * Math.pow(cw / 100, 0.55);
+            const dPpt = precip.dSig;
+
+            const sigmaY = base.sigma0 + dHP + dSS + dCW + dPpt;
+            const uts = sigmaY + 110 * Math.exp(-cw / 75) + dSS * 0.25;
+            const el = Math.max(4, base.baseEl - cw * 0.42 - c * 0.35 - precip.elDrop);
+            const rhoExp = (10 + (cw / 60) * 4).toFixed(1);
+
+            const baseYield = base.sigma0 + base.ky / Math.sqrt(0.12);
+            const baseUts = baseYield + 115;
+
+            this.state = { base, dUm, c, cw, precipKey, sigmaY, uts, el, dHP, dSS, dCW, dPpt, baseYield, baseUts };
+
+            document.getElementById('metrics-grid').innerHTML = `
+                <div class="metric-card"><div class="metric-label">Yield Strength (σy)</div><div class="metric-value">${sigmaY.toFixed(0)} MPa</div><div class="metric-sub">+${(sigmaY - base.sigma0).toFixed(0)} MPa vs σ₀</div></div>
+                <div class="metric-card"><div class="metric-label">Tensile Strength (UTS)</div><div class="metric-value">${uts.toFixed(0)} MPa</div><div class="metric-sub">Hall–Petch: +${dHP.toFixed(0)} MPa</div></div>
+                <div class="metric-card"><div class="metric-label">Ductility (%EL)</div><div class="metric-value">${el.toFixed(1)}%</div><div class="metric-sub">Base: ${base.baseEl}%</div></div>
+                <div class="metric-card"><div class="metric-label">Dislocation Density (ρ)</div><div class="metric-value">~10^${rhoExp} m⁻²</div><div class="metric-sub">CW contribution: +${dCW.toFixed(0)} MPa</div></div>
+            `;
+
+            this.drawMicro();
+            this.drawCurve();
+        }
+
+        drawMicro() {
+            const ctx = this.microCvs.getContext('2d');
+            const W = this.microCvs.width, H = this.microCvs.height;
+            const { base, dUm, c, cw, precipKey } = this.state;
+
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', text: '#fff', muted: '#cbd5e1' };
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg;
+            ctx.fillRect(0, 0, W, H);
+
+            // Smooth continuous grain count from 2..9 across dUm = 200..5 µm
+            const cols = Math.max(2, Math.min(9, Math.round(2 + 7 * ((200 - dUm) / 195))));
+            const rows = Math.max(2, Math.min(6, Math.round(cols * 0.65)));
+            const gw = W / cols, gh = (H - 36) / rows;
+
+            // Draw grain boundaries tinted by base metal
+            ctx.strokeStyle = base.name.includes('Cu') ? 'rgba(251, 146, 60, 0.55)'
+                : base.name.includes('Al') ? 'rgba(148, 163, 184, 0.65)'
+                : 'rgba(56, 189, 248, 0.55)';
+            ctx.lineWidth = 2;
+            for (let r = 0; r <= rows; r++) {
+                ctx.beginPath();
+                for (let x = 0; x <= W; x += 24) {
+                    const y = r * gh + Math.sin(x * 0.03 + r * 1.7) * 6;
+                    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+            for (let col = 0; col <= cols; col++) {
+                ctx.beginPath();
+                for (let y = 0; y <= H - 36; y += 24) {
+                    const x = col * gw + Math.cos(y * 0.035 + col * 2.1) * 6;
+                    if (y === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+
+            // Solute atoms (deterministic pseudo-random positions)
+            const soluteCount = Math.round(c * 9);
+            ctx.fillStyle = '#fbbf24';
+            for (let i = 0; i < soluteCount; i++) {
+                const sx = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * (W - 20) + 10;
+                const sy = ((Math.sin(i * 78.233) * 19341.23) % 1 + 1) % 1 * (H - 56) + 10;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Dislocation tangles from cold work
+            const tangleCount = Math.round(cw * 1.4);
+            ctx.strokeStyle = 'rgba(251, 113, 133, 0.55)';
+            ctx.lineWidth = 1.4;
+            for (let i = 0; i < tangleCount; i++) {
+                const tx = ((Math.sin(i * 45.164) * 9182.13) % 1 + 1) % 1 * (W - 40) + 20;
+                const ty = ((Math.sin(i * 93.719) * 5173.91) % 1 + 1) % 1 * (H - 60) + 20;
+                ctx.beginPath();
+                ctx.moveTo(tx - 10, ty - 6);
+                ctx.quadraticCurveTo(tx, ty + 10, tx + 12, ty - 4);
+                ctx.stroke();
+            }
+
+            // Precipitates
+            if (precipKey !== 'none') {
+                const cfg = precipKey === 'under' ? { n: 36, r: 3.5, col: '#34d399' }
+                          : precipKey === 'peak'  ? { n: 28, r: 6.5, col: '#10b981' }
+                          :                         { n: 10, r: 13,  col: '#a78bfa' };
+                for (let i = 0; i < cfg.n; i++) {
+                    const px = ((Math.sin(i * 31.7 + 2) * 28411.7) % 1 + 1) % 1 * (W - 40) + 20;
+                    const py = ((Math.sin(i * 63.3 + 5) * 41723.1) % 1 + 1) % 1 * (H - 60) + 20;
+                    ctx.beginPath();
+                    ctx.arc(px, py, cfg.r, 0, Math.PI * 2);
+                    ctx.fillStyle = cfg.col;
+                    ctx.fill();
+                }
+            }
+
+            // Animated gliding dislocations blocked by boundaries
+            const speedFactor = Math.max(0.18, 1 - (cw / 80) - (c / 35) - (precipKey === 'peak' ? 0.35 : 0));
+            const slipY = H * 0.45;
+            const glideSpan = gw - 16;
+            const prog = ((this.t * 0.018 * speedFactor) % 1);
+            for (let i = 0; i < 3; i++) {
+                const dx = 12 + Math.min(glideSpan - 12, ((prog + i * 0.28) % 1) * glideSpan);
+                ctx.fillStyle = '#fb7185';
+                ctx.font = 'bold 20px serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('⊥', dx, slipY + (i - 1) * 24);
+            }
+
+            ctx.fillStyle = '#e5e7eb';
+            ctx.font = '600 12px JetBrains Mono, Consolas, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`Grains d=${dUm}µm · Solute=${c.toFixed(1)}% · CW=${cw}% · Precip=${PRECIP_BONUS[precipKey].label}`, W / 2, H - 12);
+        }
+
+        drawCurve() {
+            const ctx = this.curveCvs.getContext('2d');
+            const W = this.curveCvs.width, H = this.curveCvs.height;
+            const { base, sigmaY, uts, el, baseYield, baseUts, dHP, dSS, dCW, dPpt } = this.state;
+
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', grid: 'rgba(255,255,255,0.16)', axis: '#9ca3af', text: '#fff', muted: '#cbd5e1' };
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg;
+            ctx.fillRect(0, 0, W, H);
+
+            const pad = { l: 62, r: 22, t: 34, b: 46 };
+            const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+            const maxStrain = 50;
+            const maxStress = Math.max(850, Math.ceil((uts + 100) / 100) * 100);
+            const mapX = e => pad.l + (e / maxStrain) * pw;
+            const mapY = s => pad.t + ph - (s / maxStress) * ph;
+
+            ctx.strokeStyle = tc.axis;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(pad.l, pad.t);
+            ctx.lineTo(pad.l, pad.t + ph);
+            ctx.lineTo(pad.l + pw, pad.t + ph);
+            ctx.stroke();
+
+            ctx.fillStyle = tc.text;
+            ctx.font = '700 12px JetBrains Mono, Consolas, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('Engineering Stress–Strain Curve (σ vs ε)', pad.l + pw / 2, 20);
+            ctx.fillStyle = tc.muted;
+            ctx.fillText('Engineering Strain (%)', pad.l + pw / 2, H - 10);
+
+            ctx.textAlign = 'right';
+            for (let s = 200; s <= maxStress; s += 200) {
+                const py = mapY(s);
+                ctx.fillText(s, pad.l - 8, py + 4);
+                ctx.strokeStyle = tc.grid;
+                ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(pad.l + pw, py); ctx.stroke();
+            }
+
+            function plotAlloy(yStr, uStr, fracEl, color, dashed) {
+                ctx.save();
+                if (dashed) ctx.setLineDash([6, 4]);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = dashed ? 2 : 3;
+                ctx.beginPath();
+                const eYield = 0.25;
+                const eUts = Math.max(eYield + 2, fracEl * 0.68);
+                ctx.moveTo(mapX(0), mapY(0));
+                ctx.lineTo(mapX(eYield), mapY(yStr));
+                ctx.quadraticCurveTo(mapX((eYield + eUts) * 0.45), mapY(uStr * 1.02), mapX(eUts), mapY(uStr));
+                ctx.lineTo(mapX(fracEl), mapY(uStr * 0.88));
+                ctx.stroke();
+                ctx.restore();
+
+                // Fracture X
+                ctx.fillStyle = color;
+                ctx.font = '700 12px Consolas, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('×', mapX(fracEl), mapY(uStr * 0.88) + 4);
+            }
+
+            plotAlloy(baseYield, baseUts, base.baseEl, '#64748b', true);
+            plotAlloy(sigmaY, uts, el, '#00c9a7', false);
+
+            // Legend + contribution breakdown
+            ctx.textAlign = 'left';
+            ctx.font = '600 11px JetBrains Mono, Consolas, monospace';
+            ctx.fillStyle = '#9ca3af';
+            ctx.fillText('--- Annealed Baseline', pad.l + 12, pad.t + 16);
+            ctx.fillStyle = '#00e0b8';
+            ctx.fillText(`─── Strengthened (σy=${sigmaY.toFixed(0)} MPa, %EL=${el.toFixed(1)}%)`, pad.l + 12, pad.t + 33);
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillText(`Δσ: HP+${dHP.toFixed(0)} · SS+${dSS.toFixed(0)} · CW+${dCW.toFixed(0)} · Ppt+${dPpt.toFixed(0)}`, pad.l + 12, pad.t + 50);
+        }
+
+        animate() {
+            this.t += 1;
+            this.drawMicro();
+            requestAnimationFrame(() => this.animate());
+        }
+    }
+
+    const sim = new StrengtheningSim();
+    LabProgress.mountExperimentNav(5);
+    window.addEventListener('labthemechange', () => { sim.drawMicro(); sim.drawCurve(); });
+    LabProgress.mountQuiz('quiz-container', 5, [
+        {
+            q: 'According to the Hall–Petch equation (σy = σ₀ + ky d⁻¹/²), reducing grain diameter d:',
+            options: ['Decreases yield strength', 'Increases yield strength and toughness', 'Eliminates grain boundaries'],
+            answer: 1,
+            explain: 'Smaller grains create more grain boundaries that block dislocation pile-ups, raising σy and toughness.'
+        },
+        {
+            q: 'What happens to ductility (%EL) as cold work (%CW) increases?',
+            options: ['Ductility increases', 'Ductility decreases as dislocation tangles accumulate', 'Ductility stays unchanged'],
+            answer: 1,
+            explain: 'Strain hardening increases strength via dislocation tangles, but reduces remaining plastic elongation.'
+        }
+    ]);
+    </script>
+</body>
+</html>

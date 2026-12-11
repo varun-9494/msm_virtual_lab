@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 4 - Point Defects Simulator | BVRIT Virtual Lab</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/experiment-shell.css">
+    <style>
+        .hume-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 8px; }
+        .hume-table th, .hume-table td { padding: 8px 10px; border-bottom: 1px solid var(--lab-border); text-align: left; }
+        .hume-table th { color: var(--lab-muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; }
+        .pill-pass { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(16,185,129,0.2); color: #34d399; font-weight: 700; font-size: 0.72rem; }
+        .pill-warn { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(251,191,36,0.2); color: #fbbf24; font-weight: 700; font-size: 0.72rem; }
+        .pill-fail { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(244,63,94,0.2); color: #fb7185; font-weight: 700; font-size: 0.72rem; }
+    </style>
+</head>
+<body class="lab-body">
+    <header class="lab-header">
+        <div class="lab-brand">
+            <a href="../index.html" class="lab-logo-link" title="Return to Virtual Lab Homepage"><img src="../bvrit-logo.png" alt="BVRIT Logo"></a>
+            <div>
+                <div class="lab-eyebrow">Unit I · Experiment 4</div>
+                <h1 class="lab-title">Point Defects Simulator</h1>
+            </div>
+        </div>
+        <div class="exp-nav-actions"></div>
+    </header>
+
+    <main class="lab-shell">
+        <aside class="lab-sidebar">
+            <div class="lab-card">
+                <div class="lab-card-title"><span>Simulation Mode</span> <i class="fas fa-sliders-h"></i></div>
+                <div class="preset-grid" style="grid-template-columns: 1fr;">
+                    <button class="preset-btn active" data-mode="vacancy" onclick="sim.setMode('vacancy')">1. Thermal Vacancy Equilibrium</button>
+                    <button class="preset-btn" data-mode="substitutional" onclick="sim.setMode('substitutional')">2. Substitutional (Hume-Rothery)</button>
+                    <button class="preset-btn" data-mode="interstitial" onclick="sim.setMode('interstitial')">3. Interstitial Void Fit &amp; Strain</button>
+                </div>
+            </div>
+
+            <!-- Vacancy controls -->
+            <div class="lab-card mode-panel" id="panel-vacancy">
+                <div class="lab-card-title"><span>Thermal Parameters</span> <i class="fas fa-temperature-high"></i></div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Metal Preset</span></div>
+                    <div class="preset-grid">
+                        <button class="preset-btn active" onclick="sim.setMetal(0.76, 933, 'Al', this)">Al (0.76 eV)</button>
+                        <button class="preset-btn" onclick="sim.setMetal(1.28, 1358, 'Cu', this)">Cu (1.28 eV)</button>
+                        <button class="preset-btn" onclick="sim.setMetal(1.40, 1811, 'Fe', this)">α-Fe (1.40 eV)</button>
+                        <button class="preset-btn" onclick="sim.setMetal(3.60, 3695, 'W', this)">W (3.60 eV)</button>
+                    </div>
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Temperature (T)</span><span class="ctrl-val" id="val-T">900 K</span></div>
+                    <input type="range" class="lab-range" id="rng-T" min="300" max="3500" step="20" value="900" oninput="sim.update()">
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Formation Energy (Qv)</span><span class="ctrl-val" id="val-Qv">0.76 eV</span></div>
+                    <input type="range" class="lab-range" id="rng-Qv" min="0.50" max="3.80" step="0.02" value="0.76" oninput="sim.update()">
+                </div>
+                <div class="formula-box">
+                    Nv / N = exp(−Qv / (kB · T))<br>
+                    kB = 8.617 × 10⁻⁵ eV/K
+                </div>
+            </div>
+
+            <!-- Substitutional controls -->
+            <div class="lab-card mode-panel" id="panel-substitutional" style="display:none;">
+                <div class="lab-card-title"><span>Hume-Rothery Parameters</span> <i class="fas fa-balance-scale"></i></div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Alloy System Preset</span></div>
+                    <select class="lab-select" id="sel-alloy" onchange="sim.applyAlloyPreset(this.value)">
+                        <option value="Cu-Ni">Cu – Ni (Complete Solubility)</option>
+                        <option value="Cu-Zn">Cu – Zn (Brass, ~38% limit)</option>
+                        <option value="Fe-Cr">Fe – Cr (Stainless Steel)</option>
+                        <option value="Al-Cu">Al – Cu (~5.6% limit)</option>
+                        <option value="Pb-Sn">Pb – Sn (Limited Eutectic)</option>
+                        <option value="custom">Custom Parameters</option>
+                    </select>
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Radius Difference (|Δr|/r)</span><span class="ctrl-val" id="val-dr">2.3%</span></div>
+                    <input type="range" class="lab-range" id="rng-dr" min="0" max="35" step="0.5" value="2.3" oninput="sim.setCustomAlloy()">
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Electronegativity Diff (Δχ)</span><span class="ctrl-val" id="val-dx">0.01</span></div>
+                    <input type="range" class="lab-range" id="rng-dx" min="0" max="1.5" step="0.05" value="0.01" oninput="sim.setCustomAlloy()">
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Crystal Structure Match</span></div>
+                    <select class="lab-select" id="sel-struct" onchange="sim.setCustomAlloy()">
+                        <option value="same">Same Crystal Structure</option>
+                        <option value="diff">Different Crystal Structure</option>
+                    </select>
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Valence Difference</span></div>
+                    <select class="lab-select" id="sel-val" onchange="sim.setCustomAlloy()">
+                        <option value="0">Same Valence (ΔV = 0)</option>
+                        <option value="1">Moderate Difference (ΔV = 1)</option>
+                        <option value="2">Large Difference (ΔV ≥ 2)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Interstitial controls -->
+            <div class="lab-card mode-panel" id="panel-interstitial" style="display:none;">
+                <div class="lab-card-title"><span>Interstitial Geometry</span> <i class="fas fa-compress-arrows-alt"></i></div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>System Preset</span></div>
+                    <div class="preset-grid">
+                        <button class="preset-btn active" onclick="sim.setInterstitial(0.56, 'C in γ-Fe (FCC)', this)">C in γ-Fe (0.56)</button>
+                        <button class="preset-btn" onclick="sim.setInterstitial(0.61, 'C in α-Fe (BCC)', this)">C in α-Fe (0.61)</button>
+                        <button class="preset-btn" onclick="sim.setInterstitial(0.34, 'H in Pd', this)">H in Pd (0.34)</button>
+                        <button class="preset-btn" onclick="sim.setInterstitial(0.52, 'N in Fe', this)">N in Fe (0.52)</button>
+                    </div>
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Radius Ratio (r_imp / r_host)</span><span class="ctrl-val" id="val-ratio">0.56</span></div>
+                    <input type="range" class="lab-range" id="rng-ratio" min="0.18" max="0.85" step="0.01" value="0.56" oninput="sim.update()">
+                </div>
+                <div class="formula-box">
+                    Tetrahedral void: r/R = 0.225<br>
+                    Octahedral void: r/R = 0.414<br>
+                    Interstitial limit: r/R &lt; 0.59
+                </div>
+            </div>
+        </aside>
+
+        <section class="lab-main">
+            <div class="overview-banner">
+                <span class="ov-label"><i class="fas fa-bullseye"></i> Experiment Overview &amp; Objective</span>
+                <p>Quantify equilibrium point-defect concentrations using Boltzmann statistics (Nᵥ/N = exp(−Qᵥ/kBT)), evaluate substitutional alloy solubility via Hume-Rothery rules, and analyze interstitial void fit &amp; lattice strain.</p>
+            </div>
+            <div class="metrics-grid" id="metrics-grid"></div>
+
+            <div class="lab-card stage-card">
+                <div class="stage-header">
+                    <div>
+                        <h2 id="stage-title">Thermal Vacancy Equilibrium &amp; Arrhenius Plot</h2>
+                        <p id="stage-sub">Observe how rising temperature increases atomic vibration and equilibrium vacancy fraction exponentially.</p>
+                    </div>
+                </div>
+                <div class="canvas-grid-2">
+                    <div class="canvas-frame"><canvas id="latticeCanvas" width="540" height="360"></canvas></div>
+                    <div class="canvas-frame"><canvas id="plotCanvas" width="540" height="360"></canvas></div>
+                </div>
+                <div id="hume-card" style="display:none; margin-top: 14px;"></div>
+            </div>
+
+            <div class="theory-grid">
+                <div class="theory-box">
+                    <h4><i class="fas fa-bullseye"></i> Experiment Objective</h4>
+                    <p>Quantify equilibrium point defect concentrations using Boltzmann statistics, evaluate substitutional solubility via Hume-Rothery rules, and analyze compressive strain around interstitial atoms.</p>
+                </div>
+                <div class="theory-box">
+                    <h4><i class="fas fa-flask"></i> Key Observations</h4>
+                    <ul>
+                        <li>Even near melting temperature, metal vacancy fraction rarely exceeds ~10⁻⁴ to 10⁻³.</li>
+                        <li>Substitutional solubility requires &lt;15% size mismatch and matching lattice structure.</li>
+                        <li>Carbon fits more easily in FCC γ-Fe octahedral voids (up to 2.14 wt%) than BCC α-Fe (0.022 wt%).</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="quiz-container"></div>
+        </section>
+    </main>
+
+    <script src="../js/lab-progress.js"></script>
+    <script>
+    const KB = 8.617333e-5; // eV/K
+    const ALLOY_PRESETS = {
+        'Cu-Ni': { dr: 2.3, dx: 0.01, struct: 'same', val: '0', label: 'Cu–Ni' },
+        'Cu-Zn': { dr: 4.1, dx: 0.25, struct: 'diff', val: '1', label: 'Cu–Zn' },
+        'Fe-Cr': { dr: 1.6, dx: 0.17, struct: 'same', val: '0', label: 'Fe–Cr' },
+        'Al-Cu': { dr: 10.6, dx: 0.29, struct: 'same', val: '1', label: 'Al–Cu' },
+        'Pb-Sn': { dr: 19.4, dx: 0.37, struct: 'diff', val: '0', label: 'Pb–Sn' }
+    };
+
+    class PointDefectSim {
+        constructor() {
+            this.mode = 'vacancy';
+            this.metalName = 'Al';
+            this.tm = 933;
+            this.intLabel = 'C in γ-Fe (FCC)';
+            this.latCvs = document.getElementById('latticeCanvas');
+            this.plotCvs = document.getElementById('plotCanvas');
+            this.t = 0;
+            this.vacSites = new Set(['2-3', '4-5']);
+            this.animate();
+            this.update();
+        }
+
+        setMode(m) {
+            this.mode = m;
+            document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+            document.querySelectorAll('.mode-panel').forEach(p => p.style.display = 'none');
+            document.getElementById('panel-' + m).style.display = 'block';
+            document.getElementById('hume-card').style.display = (m === 'substitutional') ? 'block' : 'none';
+            this.update();
+        }
+
+        setMetal(qv, tm, name, btn) {
+            this.metalName = name;
+            this.tm = tm;
+            document.getElementById('rng-Qv').value = qv;
+            document.getElementById('rng-T').value = Math.min(2000, Math.round(tm * 0.85));
+            btn.parentElement.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            this.update();
+        }
+
+        applyAlloyPreset(key) {
+            if (key === 'custom') return;
+            const p = ALLOY_PRESETS[key];
+            document.getElementById('rng-dr').value = p.dr;
+            document.getElementById('rng-dx').value = p.dx;
+            document.getElementById('sel-struct').value = p.struct;
+            document.getElementById('sel-val').value = p.val;
+            this.update();
+        }
+
+        setCustomAlloy() {
+            document.getElementById('sel-alloy').value = 'custom';
+            this.update();
+        }
+
+        setInterstitial(ratio, label, btn) {
+            this.intLabel = label;
+            document.getElementById('rng-ratio').value = ratio;
+            btn.parentElement.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            this.update();
+        }
+
+        update() {
+            if (this.mode === 'vacancy') this.updateVacancy();
+            else if (this.mode === 'substitutional') this.updateSubstitutional();
+            else this.updateInterstitial();
+            this.drawLattice();
+            this.drawPlot();
+        }
+
+        updateVacancy() {
+            const T = parseFloat(document.getElementById('rng-T').value);
+            const Qv = parseFloat(document.getElementById('rng-Qv').value);
+            document.getElementById('val-T').textContent = T + ' K';
+            document.getElementById('val-Qv').textContent = Qv.toFixed(2) + ' eV';
+
+            const frac = Math.exp(-Qv / (KB * T));
+            const perCm3 = frac * 6.0e22; // typical atomic density ~6e22 atoms/cm^3
+            const ratioTm = (T / this.tm).toFixed(2);
+            const moltenWarn = T >= this.tm ? ' (Above Tm — Liquid!)' : '';
+
+            // Pick representative visual vacancies inside 6x8 grid (0..10 sites scaling cleanly with log10(frac) and T/Tm)
+            const logVal = Math.log10(Math.max(frac, 1e-22));
+            const visCount = Math.min(10, Math.max(0, Math.round(((logVal + 20) / 18) * 10)));
+            const coords = ['2-3','4-5','1-6','3-2','5-6','2-7','4-1','1-2','0-4','3-6'];
+            this.vacSites = new Set(coords.slice(0, visCount));
+
+            document.getElementById('stage-title').textContent = 'Thermal Vacancy Equilibrium & Arrhenius Plot';
+            document.getElementById('stage-sub').textContent = 'Vacancy concentration Nv/N = exp(−Qv/kBT) rises exponentially with temperature T.';
+
+            document.getElementById('metrics-grid').innerHTML = `
+                <div class="metric-card"><div class="metric-label">Equilibrium Fraction (Nv/N)</div><div class="metric-value">${frac.toExponential(2)}</div><div class="metric-sub">${(frac*100).toExponential(2)}% sites</div></div>
+                <div class="metric-card"><div class="metric-label">Vacancies / cm³ (est.)</div><div class="metric-value">${perCm3.toExponential(2)}</div><div class="metric-sub">Assuming N ≈ 6×10²²/cm³</div></div>
+                <div class="metric-card"><div class="metric-label">Thermal Energy (kBT)</div><div class="metric-value">${(KB*T).toFixed(4)} eV</div><div class="metric-sub">Qv / kBT = ${(Qv/(KB*T)).toFixed(2)}</div></div>
+                <div class="metric-card"><div class="metric-label">Homologous Temp (T/Tm)</div><div class="metric-value">${ratioTm}</div><div class="metric-sub">${this.metalName} (Tm = ${this.tm} K)${moltenWarn}</div></div>
+            `;
+        }
+
+        updateSubstitutional() {
+            const dr = parseFloat(document.getElementById('rng-dr').value);
+            const dx = parseFloat(document.getElementById('rng-dx').value);
+            const struct = document.getElementById('sel-struct').value;
+            const val = parseInt(document.getElementById('sel-val').value, 10);
+
+            document.getElementById('val-dr').textContent = dr.toFixed(1) + '%';
+            document.getElementById('val-dx').textContent = dx.toFixed(2);
+
+            const passSize = dr <= 15;
+            const passStruct = struct === 'same';
+            const passElec = dx <= 0.4;
+            const passVal = val === 0;
+            const score = [passSize, passStruct, passElec, passVal].filter(Boolean).length;
+
+            let verdict = 'Limited Solubility';
+            if (score === 4) verdict = 'Complete Solid Solubility';
+            else if (passSize && score >= 2) verdict = 'Substantial / Partial Solubility';
+            else if (!passSize) verdict = 'Very Low Solubility (Strain Barrier)';
+
+            document.getElementById('stage-title').textContent = 'Substitutional Solid Solution — Hume-Rothery Rules';
+            document.getElementById('stage-sub').textContent = 'Evaluate atomic size mismatch, structure, electronegativity, and valence compatibility.';
+
+            document.getElementById('metrics-grid').innerHTML = `
+                <div class="metric-card"><div class="metric-label">Predicted Regime</div><div class="metric-value" style="font-size:0.98rem;">${verdict}</div><div class="metric-sub">${score} / 4 rules ideal</div></div>
+                <div class="metric-card"><div class="metric-label">Size Mismatch</div><div class="metric-value">${dr.toFixed(1)}%</div><div class="metric-sub">${passSize ? 'Within ±15% limit' : 'Exceeds ±15% limit'}</div></div>
+                <div class="metric-card"><div class="metric-label">Electronegativity Δχ</div><div class="metric-value">${dx.toFixed(2)}</div><div class="metric-sub">${passElec ? 'Low compound tendency' : 'Intermetallic risk'}</div></div>
+                <div class="metric-card"><div class="metric-label">Lattice Strain</div><div class="metric-value">${dr < 5 ? 'Low' : dr <= 15 ? 'Moderate' : 'Severe'}</div><div class="metric-sub">Solid-solution strengthening</div></div>
+            `;
+
+            document.getElementById('hume-card').innerHTML = `
+                <table class="hume-table">
+                    <thead><tr><th>Hume-Rothery Criterion</th><th>Current Value</th><th>Requirement</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <tr><td>1. Atomic Size Factor</td><td>${dr.toFixed(1)}%</td><td>|Δr/r| ≤ 15%</td><td><span class="${passSize?'pill-pass':'pill-fail'}">${passSize?'PASS':'FAIL'}</span></td></tr>
+                        <tr><td>2. Crystal Structure</td><td>${passStruct?'Matching':'Different'}</td><td>Same lattice type</td><td><span class="${passStruct?'pill-pass':'pill-fail'}">${passStruct?'PASS':'FAIL'}</span></td></tr>
+                        <tr><td>3. Electronegativity</td><td>Δχ = ${dx.toFixed(2)}</td><td>Small Δχ (≤ 0.4)</td><td><span class="${passElec?'pill-pass':'pill-warn'}">${passElec?'PASS':'COMPOUND RISK'}</span></td></tr>
+                        <tr><td>4. Valence</td><td>ΔV = ${val}</td><td>Same or higher solute valence</td><td><span class="${val===0?'pill-pass':val===1?'pill-warn':'pill-fail'}">${val===0?'IDEAL':val===1?'PARTIAL':'UNFAVORABLE'}</span></td></tr>
+                    </tbody>
+                </table>
+            `;
+        }
+
+        updateInterstitial() {
+            const ratio = parseFloat(document.getElementById('rng-ratio').value);
+            document.getElementById('val-ratio').textContent = ratio.toFixed(2);
+
+            let site = 'Exceeds Interstitial Limit';
+            let strain = 'Very High';
+            if (ratio <= 0.225) { site = 'Fits Tetrahedral Void'; strain = 'Low'; }
+            else if (ratio <= 0.414) { site = 'Fits Octahedral Void'; strain = 'Moderate'; }
+            else if (ratio < 0.59) { site = 'Compressive Distortion (Octahedral)'; strain = 'High'; }
+            else { site = 'Severe Lattice Distortion'; strain = 'Extreme (Low Solubility)'; }
+
+            const strainPct = Math.max(0, ((ratio - 0.414) / 0.414) * 100);
+
+            document.getElementById('stage-title').textContent = 'Interstitial Impurity — Void Ratio & Compressive Strain';
+            document.getElementById('stage-sub').textContent = `Active system: ${this.intLabel}. Smaller solute atoms occupy voids and create compressive strain.`;
+
+            document.getElementById('metrics-grid').innerHTML = `
+                <div class="metric-card"><div class="metric-label">Radius Ratio (r_i / r_h)</div><div class="metric-value">${ratio.toFixed(2)}</div><div class="metric-sub">Rule limit: &lt; 0.59</div></div>
+                <div class="metric-card"><div class="metric-label">Site Fit</div><div class="metric-value" style="font-size:0.95rem;">${site}</div><div class="metric-sub">Octahedral r/R = 0.414</div></div>
+                <div class="metric-card"><div class="metric-label">Compressive Strain</div><div class="metric-value">${strain}</div><div class="metric-sub">Misfit ≈ +${strainPct.toFixed(0)}% vs oct. void</div></div>
+                <div class="metric-card"><div class="metric-label">Diffusion Speed</div><div class="metric-value">Fast</div><div class="metric-sub">Jumps directly via empty voids</div></div>
+            `;
+        }
+
+        drawLattice() {
+            const ctx = this.latCvs.getContext('2d');
+            const W = this.latCvs.width, H = this.latCvs.height;
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', text: '#fff', muted: '#cbd5e1' };
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg;
+            ctx.fillRect(0, 0, W, H);
+
+            const rows = 6, cols = 8, sp = 54;
+            const ox = (W - (cols - 1) * sp) / 2;
+            const oy = (H - (rows - 1) * sp) / 2;
+
+            const T = parseFloat(document.getElementById('rng-T').value);
+            const amp = this.mode === 'vacancy' ? Math.min(4.2, (T / 3500) * 4.5) : 0.7;
+            const dr = parseFloat(document.getElementById('rng-dr').value);
+            const dx = parseFloat(document.getElementById('rng-dx').value);
+            const structMatch = document.getElementById('sel-struct').value === 'same';
+            const ratio = parseFloat(document.getElementById('rng-ratio').value);
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const key = `${r}-${c}`;
+                    let x = ox + c * sp + Math.sin(this.t * 0.14 + r * 2.1 + c * 1.7) * amp;
+                    let y = oy + r * sp + Math.cos(this.t * 0.12 + r * 1.3 + c * 2.4) * amp;
+
+                    if (this.mode === 'vacancy' && this.vacSites.has(key)) {
+                        ctx.beginPath();
+                        ctx.arc(x, y, 14, 0, Math.PI * 2);
+                        ctx.strokeStyle = '#fb7185';
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([4, 3]);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                        continue;
+                    }
+
+                    let rad = 14;
+                    let fill = '#38bdf8';
+
+                    if (this.mode === 'substitutional') {
+                        if (!structMatch && c > 4) {
+                            // Show lattice shift for mismatched crystal structure
+                            y += (r - 2.5) * 3.5;
+                            fill = '#818cf8';
+                        }
+                        if (r === 2 && c === 4) {
+                            rad = 14 * (1 + dr / 100);
+                            fill = '#fbbf24';
+                            if (dx > 0.4) {
+                                ctx.beginPath();
+                                ctx.arc(x, y, rad + 8, 0, Math.PI * 2);
+                                ctx.strokeStyle = 'rgba(244, 63, 94, 0.7)';
+                                ctx.lineWidth = 2;
+                                ctx.stroke();
+                            }
+                        } else {
+                            const d = Math.hypot(r - 2, c - 4);
+                            if (d > 0 && d < 2.2) {
+                                const push = (dr / 35) * (6 / d);
+                                x += ((c - 4) / d) * push;
+                                y += ((r - 2) / d) * push;
+                            }
+                        }
+                    } else if (this.mode === 'interstitial') {
+                        const ddx = c - 3.5, ddy = r - 2.5;
+                        const d = Math.hypot(ddx, ddy);
+                        if (d < 2.3) {
+                            const push = Math.max(0, ratio - 0.3) * 14 / (d + 0.3);
+                            x += (ddx / d) * push;
+                            y += (ddy / d) * push;
+                        }
+                    }
+
+                    ctx.beginPath();
+                    ctx.arc(x, y, rad, 0, Math.PI * 2);
+                    ctx.fillStyle = fill;
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+                    ctx.lineWidth = 1.4;
+                    ctx.stroke();
+                }
+            }
+
+            if (this.mode === 'interstitial') {
+                const ix = ox + 3.5 * sp, iy = oy + 2.5 * sp;
+                const ir = 14 * ratio;
+                ctx.beginPath();
+                ctx.arc(ix, iy, ir + 16, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.4)';
+                ctx.setLineDash([4, 4]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.beginPath();
+                ctx.arc(ix, iy, ir, 0, Math.PI * 2);
+                ctx.fillStyle = '#34d399';
+                ctx.fill();
+                ctx.strokeStyle = '#052e16';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '600 12px JetBrains Mono, Consolas, monospace';
+            ctx.textAlign = 'center';
+            const caption = this.mode === 'vacancy'
+                ? `2D Lattice @ ${T} K (${this.vacSites.size} visual vacancies shown)`
+                : this.mode === 'substitutional'
+                ? `Substitutional solute (yellow) with ${dr.toFixed(1)}% size mismatch`
+                : `Interstitial atom (green, r/R = ${ratio.toFixed(2)}) in lattice void`;
+            ctx.fillText(caption, W / 2, H - 12);
+        }
+
+        drawPlot() {
+            const ctx = this.plotCvs.getContext('2d');
+            const W = this.plotCvs.width, H = this.plotCvs.height;
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', grid: 'rgba(255,255,255,0.16)', axis: '#9ca3af', text: '#fff', muted: '#cbd5e1' };
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg;
+            ctx.fillRect(0, 0, W, H);
+
+            const pad = { l: 64, r: 24, t: 34, b: 48 };
+            const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+            // Axes
+            ctx.strokeStyle = tc.axis;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(pad.l, pad.t);
+            ctx.lineTo(pad.l, pad.t + ph);
+            ctx.lineTo(pad.l + pw, pad.t + ph);
+            ctx.stroke();
+
+            if (this.mode === 'vacancy') {
+                const Qv = parseFloat(document.getElementById('rng-Qv').value);
+                const Tcur = parseFloat(document.getElementById('rng-T').value);
+
+                // Plot log10(Nv/N) vs 1000/T from T=300..3500
+                const xMin = 0.25, xMax = 3.4, yMin = -18, yMax = -1;
+                const mapX = x => pad.l + ((x - xMin) / (xMax - xMin)) * pw;
+                const mapY = y => pad.t + ph - ((y - yMin) / (yMax - yMin)) * ph;
+
+                ctx.fillStyle = tc.text;
+                ctx.font = '700 12px JetBrains Mono, Consolas, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('Arrhenius Plot: log₁₀(Nv/N) vs 1000/T (K⁻¹)', pad.l + pw / 2, 20);
+                ctx.fillStyle = tc.muted;
+                ctx.fillText('1000 / T  (K⁻¹)', pad.l + pw / 2, H - 12);
+
+                ctx.textAlign = 'right';
+                for (let y = -16; y <= -2; y += 4) {
+                    const py = mapY(y);
+                    ctx.fillText('10^' + y, pad.l - 8, py + 4);
+                    ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+                    ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(pad.l + pw, py); ctx.stroke();
+                }
+
+                ctx.beginPath();
+                for (let i = 0; i <= 80; i++) {
+                    const x = xMin + (i / 80) * (xMax - xMin);
+                    const T = 1000 / x;
+                    const logF = Math.max(yMin, -Qv / (KB * T * Math.LN10));
+                    const px = mapX(x), py = mapY(logF);
+                    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.strokeStyle = '#00c9a7';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                const curX = 1000 / Tcur;
+                const curY = Math.max(yMin, -Qv / (KB * Tcur * Math.LN10));
+                ctx.beginPath();
+                ctx.arc(mapX(curX), mapY(curY), 6, 0, Math.PI * 2);
+                ctx.fillStyle = '#fbbf24';
+                ctx.fill();
+            } else if (this.mode === 'substitutional') {
+                const dr = parseFloat(document.getElementById('rng-dr').value);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '600 11px Consolas, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('Hume-Rothery Size Mismatch Threshold (±15%)', pad.l + pw / 2, 20);
+
+                // Bar chart comparing current mismatch vs 15% threshold
+                const maxBar = 35;
+                const barH = 42;
+                const y1 = pad.t + 70, y2 = pad.t + 160;
+                const wLimit = (15 / maxBar) * pw;
+                const wCur = (dr / maxBar) * pw;
+
+                ctx.fillStyle = 'rgba(56,189,248,0.28)';
+                ctx.fillRect(pad.l, y1, wLimit, barH);
+                ctx.strokeStyle = '#38bdf8';
+                ctx.strokeRect(pad.l, y1, wLimit, barH);
+
+                ctx.fillStyle = dr <= 15 ? '#34d399' : '#fb7185';
+                ctx.fillRect(pad.l, y2, wCur, barH);
+
+                ctx.fillStyle = '#e2e8f0';
+                ctx.textAlign = 'left';
+                ctx.fillText('Max Ideal Limit: 15.0%', pad.l + 8, y1 - 8);
+                ctx.fillText(`Current |Δr/r|: ${dr.toFixed(1)}%`, pad.l + 8, y2 - 8);
+            } else {
+                const ratio = parseFloat(document.getElementById('rng-ratio').value);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '600 11px Consolas, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('Interstitial Radius Ratio Regimes (r_imp / r_host)', pad.l + pw / 2, 20);
+
+                const mapX = v => pad.l + ((v - 0.15) / (0.85 - 0.15)) * pw;
+                const cy = pad.t + ph / 2;
+
+                // Zones
+                const zones = [
+                    { a: 0.15, b: 0.225, c: 'rgba(52,211,153,0.28)', lbl: 'Tetrahedral' },
+                    { a: 0.225, b: 0.414, c: 'rgba(56,189,248,0.28)', lbl: 'Octahedral' },
+                    { a: 0.414, b: 0.59, c: 'rgba(251,191,36,0.28)', lbl: 'Strained' },
+                    { a: 0.59, b: 0.85, c: 'rgba(244,63,94,0.28)', lbl: '>0.59 Limit' }
+                ];
+                zones.forEach(z => {
+                    const x1 = mapX(z.a), x2 = mapX(z.b);
+                    ctx.fillStyle = z.c;
+                    ctx.fillRect(x1, cy - 36, x2 - x1, 72);
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.font = '600 10px Consolas, monospace';
+                    ctx.fillText(z.lbl, (x1 + x2) / 2, cy - 44);
+                });
+
+                const mx = mapX(ratio);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(mx, cy - 48); ctx.lineTo(mx, cy + 48); ctx.stroke();
+                ctx.fillStyle = '#fff';
+                ctx.fillText(`r/R = ${ratio.toFixed(2)}`, mx, cy + 68);
+            }
+        }
+
+        animate() {
+            this.t += 1;
+            this.drawLattice();
+            requestAnimationFrame(() => this.animate());
+        }
+    }
+
+    const sim = new PointDefectSim();
+    LabProgress.mountExperimentNav(4);
+    window.addEventListener('labthemechange', () => { sim.drawLattice(); sim.drawPlot(); });
+    LabProgress.mountQuiz('quiz-container', 4, [
+        {
+            q: 'How does equilibrium vacancy concentration Nv/N change as absolute temperature T increases?',
+            options: ['Decreases linearly', 'Increases exponentially', 'Remains constant'],
+            answer: 1,
+            explain: 'Nv/N = exp(−Qv / kBT) increases exponentially with T.'
+        },
+        {
+            q: 'According to Hume-Rothery rules, complete substitutional solid solubility generally requires atomic radius mismatch within:',
+            options: ['±5%', '±15%', '±45%'],
+            answer: 1,
+            explain: 'Substitutional atoms must differ by no more than ±15% in atomic radius.'
+        }
+    ]);
+    </script>
+</body>
+</html>

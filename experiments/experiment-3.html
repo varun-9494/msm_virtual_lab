@@ -1,1160 +1,1222 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Experiment 3 - DEFECTAVIZ | BVRIT Virtual Lab</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        :root {
-            --bg: #f4efe5;
-            --panel: rgba(255, 252, 245, 0.88);
-            --panel-strong: #fffaf0;
-            --ink: #1d1d1f;
-            --muted: #5f6368;
-            --line: rgba(29, 29, 31, 0.12);
-            --accent: #c04a1a;
-            --accent-soft: rgba(192, 74, 26, 0.12);
-            --accent-deep: #7f2d12;
-            --blue: #2563eb;
-            --gold: #d97706;
-            --green: #0f766e;
-            --shadow: 0 18px 50px rgba(58, 39, 17, 0.12);
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Experiment 3 - CRYSTAVIZ: Crystal Defects | BVRIT Virtual Lab</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="../css/experiment-shell.css">
+<style>
+:root {
+    --red:    #ff4d6d;
+    --cyan:   #00d4ff;
+    --gold:   #ffc94d;
+    --green:  #39e87a;
+    --violet: #b97aff;
+}
+.cat-tabs  { display:flex; gap:6px; flex-wrap:wrap; }
+.cat-tab {
+    padding:7px 15px; font-family: 'JetBrains Mono', Consolas, monospace; font-size:0.78rem; font-weight:700;
+    letter-spacing:1px; cursor:pointer; border-radius:7px; border:1px solid var(--lab-border);
+    background:rgba(255,255,255,0.04); color:var(--lab-body); transition:all 0.18s;
+}
+.cat-tab:hover { color:#fff; border-color:rgba(255,255,255,0.3); }
+.cat-tab.active                     { background:var(--red);   color:#fff; border-color:var(--red); }
+.cat-tab[data-cat="line"].active    { background:var(--cyan);  color:#000; border-color:var(--cyan); }
+.cat-tab[data-cat="surface"].active { background:var(--gold);  color:#000; border-color:var(--gold); }
+.cat-tab[data-cat="volume"].active  { background:var(--green); color:#000; border-color:var(--green); }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+.anim-ctrl-btn {
+    padding: 7px 14px; border-radius: 7px; border: 1px solid rgba(0, 212, 255, 0.45);
+    background: rgba(0, 212, 255, 0.10); color: var(--cyan); font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 0.78rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.anim-ctrl-btn:hover { background: rgba(0, 212, 255, 0.22); }
 
-        body {
-            font-family: "Segoe UI", Roboto, Arial, sans-serif;
-            color: var(--ink);
-            background:
-                radial-gradient(circle at top left, rgba(192, 74, 26, 0.14), transparent 24%),
-                radial-gradient(circle at bottom right, rgba(37, 99, 235, 0.14), transparent 22%),
-                linear-gradient(135deg, #efe7d7 0%, #f7f2e8 42%, #ece2cf 100%);
-            min-height: 100vh;
-        }
+.exp3-wrap {
+    width: 100%; max-width: 1460px; margin: 0 auto; padding: 18px 24px 28px;
+    display: flex; flex-direction: column; gap: 16px; flex: 1;
+}
 
-        header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 18px 28px;
-            background: rgba(255, 250, 240, 0.84);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--line);
-            position: sticky;
-            top: 0;
-            z-index: 20;
-        }
+.defect-workspace {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr) 310px;
+    gap: 16px;
+    width: 100%;
+}
+.tree-panel, .info-side {
+    background: var(--lab-card); border: 1px solid var(--lab-border); border-radius: 14px;
+    overflow: hidden; display: flex; flex-direction: column;
+}
+.tree-section { border-bottom:1px solid var(--lab-border); }
+.tree-section:last-child { border-bottom:none; }
+.tree-hd { padding:10px 14px; font-family: 'JetBrains Mono', Consolas, monospace; font-size:0.72rem; letter-spacing:1.4px; text-transform:uppercase; color:var(--lab-muted); display:flex; align-items:center; gap:7px; }
+.tree-hd-dot { width:8px; height:8px; border-radius:50%; background:var(--red); flex-shrink:0; }
+.tree-hd-dot.line{background:var(--cyan);} .tree-hd-dot.surface{background:var(--gold);} .tree-hd-dot.volume{background:var(--green);}
+.tree-item { padding:9px 14px 9px 22px; font-size:0.88rem; cursor:pointer; color:var(--lab-body); border-left:3px solid transparent; transition:all 0.15s; display:flex; align-items:center; gap:6px; }
+.tree-item:hover { color:#fff; background:rgba(255,255,255,0.05); }
+.tree-item.active                      { color:#fff; border-left-color:var(--red);   background:rgba(255,77,109,0.12); font-weight:700; }
+.tree-item[data-cat="line"].active     { color:#fff; border-left-color:var(--cyan);  background:rgba(0,212,255,0.10); }
+.tree-item[data-cat="surface"].active  { color:#fff; border-left-color:var(--gold);  background:rgba(255,201,77,0.10); }
+.tree-item[data-cat="volume"].active   { color:#fff; border-left-color:var(--green); background:rgba(57,232,122,0.10); }
+.tree-badge { font-family: 'JetBrains Mono', Consolas, monospace; font-size:0.62rem; padding:2px 6px; border-radius:4px; background:rgba(255,255,255,0.08); color:var(--lab-muted); margin-left:auto; }
 
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
+#canvas-wrap {
+    background: var(--lab-canvas-bg); border: 1px solid var(--lab-border); border-radius: 14px;
+    display:flex; flex-direction:column; overflow:hidden; min-height: 520px;
+}
+#diagram-title { padding:14px 20px 6px; font-family: 'JetBrains Mono', Consolas, monospace; font-size:0.78rem; letter-spacing:1.2px; text-transform:uppercase; color:var(--lab-muted); display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.title-name { font-size:1.08rem; font-weight:700; color:#fff; letter-spacing:1.2px; }
+.title-cat  { padding:2px 9px; border-radius:4px; font-size:0.7rem; background:var(--red); color:#fff; font-weight:700; }
+.mode-pill { margin-left:auto; font-size:0.7rem; padding:3px 10px; border-radius:999px; background:rgba(0,212,255,0.12); color:var(--cyan); border:1px solid rgba(0,212,255,0.3); font-weight:700; }
+#svg-canvas { width:100%; height:440px; display:block; }
+#anim-canvas { width:100%; height:440px; display:none; }
+#legend-bar { padding:11px 20px; border-top:1px solid var(--lab-border); display:flex; gap:16px; align-items:center; flex-wrap:wrap; background:var(--lab-surface); }
+.leg-item { display:flex; align-items:center; gap:7px; font-size:0.84rem; color:var(--lab-body); }
+.leg-dot  { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
 
-        .brand img {
-            width: 52px;
-            height: auto;
-        }
+.ip-head { padding:16px; border-bottom:1px solid var(--lab-border); }
+.ip-type { font-family: 'JetBrains Mono', Consolas, monospace; font-size:0.72rem; letter-spacing:1.3px; color:var(--red); text-transform:uppercase; margin-bottom:4px; font-weight:700; }
+.ip-name { font-size:1.18rem; font-weight:700; color:#fff; }
+.ip-sub  { font-size:0.86rem; color:var(--lab-muted); margin-top:4px; }
+.ip-body { padding:14px 16px; display:flex; flex-direction:column; gap:14px; }
+.ip-desc { font-size:0.9rem; line-height:1.65; color:var(--lab-body); padding:11px 13px; border-radius:8px; background:rgba(255,255,255,0.04); border-left:3px solid var(--cyan); }
+.ip-sec-title { font-family: 'JetBrains Mono', Consolas, monospace; font-size:0.74rem; letter-spacing:1.3px; text-transform:uppercase; color:var(--cyan); margin-bottom:8px; padding-bottom:5px; border-bottom:1px solid rgba(0,212,255,0.22); font-weight:700; }
+.ip-row { display:flex; justify-content:space-between; font-size:0.86rem; margin-bottom:7px; gap:8px; }
+.ip-key { color:var(--lab-muted); }
+.ip-val { font-family: 'JetBrains Mono', Consolas, monospace; color:var(--lab-text); text-align:right; font-weight:600; }
+.eg-list { list-style:none; }
+.eg-list li { font-size:0.86rem; color:var(--lab-body); padding:4px 0; display:flex; gap:7px; }
+.eg-list li::before { content:"▸"; color:var(--red); }
 
-        .brand-mark {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
-            display: grid;
-            place-items: center;
-            background: linear-gradient(135deg, #f97316, #7f2d12);
-            color: #fff;
-            box-shadow: 0 10px 24px rgba(192, 74, 26, 0.25);
-            font-size: 1.15rem;
-        }
+.defect-pulse { animation:dpulse 2s ease-in-out infinite; }
+@keyframes dpulse{0%,100%{opacity:0.3}50%{opacity:1}}
+.float-up { animation:floatup 2.5s ease-in-out infinite; }
+@keyframes floatup{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.drift { animation:drift 3.5s ease-in-out infinite; }
+@keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(5px,-8px)}}
+body.paused .defect-pulse, body.paused .float-up, body.paused .drift { animation-play-state: paused !important; }
 
-        .brand-copy h1 {
-            font-size: 1.35rem;
-            letter-spacing: 0.08em;
-        }
-
-        .brand-copy p {
-            font-size: 0.84rem;
-            color: var(--muted);
-            margin-top: 3px;
-        }
-
-        .back-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 16px;
-            border: 1px solid var(--accent);
-            border-radius: 999px;
-            color: var(--accent);
-            text-decoration: none;
-            font-weight: 700;
-            transition: 0.25s ease;
-            background: rgba(255,255,255,0.65);
-        }
-
-        .back-btn:hover {
-            background: var(--accent);
-            color: #fff;
-            transform: translateX(-3px);
-        }
-
-        .page {
-            display: grid;
-            grid-template-columns: 320px minmax(0, 1fr) 320px;
-            gap: 20px;
-            padding: 22px;
-        }
-
-        .panel {
-            background: var(--panel);
-            border: 1px solid rgba(255,255,255,0.55);
-            border-radius: 24px;
-            box-shadow: var(--shadow);
-            backdrop-filter: blur(10px);
-        }
-
-        .sidebar,
-        .details {
-            padding: 20px;
-        }
-
-        .hero-panel {
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 18px;
-        }
-
-        .eyebrow {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.76rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.14em;
-            color: var(--accent-deep);
-            background: var(--accent-soft);
-            border-radius: 999px;
-            padding: 8px 12px;
-        }
-
-        .intro h2 {
-            font-size: 1.7rem;
-            line-height: 1.1;
-            margin-bottom: 10px;
-        }
-
-        .intro p {
-            color: var(--muted);
-            line-height: 1.65;
-            font-size: 0.95rem;
-        }
-
-        .mini-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 12px;
-        }
-
-        .mini-card {
-            background: var(--panel-strong);
-            border: 1px solid var(--line);
-            border-radius: 18px;
-            padding: 12px;
-        }
-
-        .mini-card span {
-            display: block;
-            font-size: 0.74rem;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--muted);
-            margin-bottom: 8px;
-        }
-
-        .mini-card strong {
-            font-size: 1rem;
-            line-height: 1.4;
-        }
-
-        .section-label {
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 0.12em;
-            color: var(--muted);
-            margin-bottom: 12px;
-        }
-
-        .group-list {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .group-card {
-            background: rgba(255,255,255,0.72);
-            border: 1px solid var(--line);
-            border-radius: 18px;
-            padding: 14px;
-        }
-
-        .group-card h3 {
-            font-size: 0.98rem;
-            margin-bottom: 6px;
-        }
-
-        .group-card p {
-            color: var(--muted);
-            font-size: 0.88rem;
-            line-height: 1.5;
-            margin-bottom: 12px;
-        }
-
-        .subgroup {
-            margin-bottom: 10px;
-        }
-
-        .subgroup-title {
-            font-size: 0.78rem;
-            font-weight: 800;
-            color: var(--accent-deep);
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            margin-bottom: 8px;
-        }
-
-        .defect-buttons {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .defect-btn {
-            border: 1px solid var(--line);
-            background: #fff;
-            color: var(--ink);
-            border-radius: 999px;
-            padding: 8px 12px;
-            font-size: 0.82rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: 0.2s ease;
-        }
-
-        .defect-btn:hover,
-        .defect-btn.active {
-            background: var(--accent);
-            border-color: var(--accent);
-            color: #fff;
-            box-shadow: 0 8px 18px rgba(192, 74, 26, 0.22);
-        }
-
-        .viewer-shell {
-            background: rgba(255,255,255,0.56);
-            border: 1px solid var(--line);
-            border-radius: 22px;
-            padding: 16px;
-        }
-
-        .viewer-header {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            align-items: flex-start;
-            margin-bottom: 12px;
-        }
-
-        .viewer-title h3 {
-            font-size: 1.45rem;
-            margin-bottom: 4px;
-        }
-
-        .viewer-title p {
-            color: var(--muted);
-            line-height: 1.55;
-            font-size: 0.92rem;
-            max-width: 65ch;
-        }
-
-        .badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            border-radius: 999px;
-            padding: 8px 12px;
-            background: rgba(255,255,255,0.9);
-            border: 1px solid var(--line);
-            font-size: 0.8rem;
-            font-weight: 800;
-            white-space: nowrap;
-        }
-
-        .viewer {
-            min-height: 480px;
-            border-radius: 20px;
-            background:
-                linear-gradient(180deg, rgba(255,255,255,0.9), rgba(245, 238, 224, 0.9)),
-                repeating-linear-gradient(45deg, rgba(192, 74, 26, 0.03) 0 8px, transparent 8px 16px);
-            border: 1px solid rgba(29, 29, 31, 0.08);
-            display: grid;
-            place-items: center;
-            overflow: hidden;
-            position: relative;
-        }
-
-        .viewer svg {
-            width: 100%;
-            height: 100%;
-            min-height: 480px;
-        }
-
-        .legend {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-top: 14px;
-        }
-
-        .legend-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: rgba(255,255,255,0.8);
-            border: 1px solid var(--line);
-            padding: 8px 10px;
-            border-radius: 999px;
-            font-size: 0.8rem;
-            color: var(--muted);
-        }
-
-        .swatch {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            border: 1px solid rgba(0,0,0,0.12);
-        }
-
-        .details-grid {
-            display: grid;
-            gap: 12px;
-        }
-
-        .detail-card {
-            background: rgba(255,255,255,0.78);
-            border: 1px solid var(--line);
-            border-radius: 18px;
-            padding: 16px;
-        }
-
-        .detail-card h4 {
-            font-size: 0.76rem;
-            text-transform: uppercase;
-            letter-spacing: 0.12em;
-            color: var(--muted);
-            margin-bottom: 10px;
-        }
-
-        .detail-card p,
-        .detail-card li {
-            color: var(--ink);
-            line-height: 1.6;
-            font-size: 0.9rem;
-        }
-
-        .detail-card ul {
-            padding-left: 18px;
-        }
-
-        .detail-card li + li {
-            margin-top: 6px;
-        }
-
-        .chip-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .chip {
-            background: var(--accent-soft);
-            color: var(--accent-deep);
-            border-radius: 999px;
-            padding: 7px 10px;
-            font-size: 0.8rem;
-            font-weight: 700;
-        }
-
-        .credits {
-            font-size: 0.82rem;
-            color: var(--muted);
-            line-height: 1.6;
-        }
-
-        @media (max-width: 1280px) {
-            .page {
-                grid-template-columns: 290px minmax(0, 1fr);
-            }
-
-            .details {
-                grid-column: 1 / -1;
-            }
-        }
-
-        @media (max-width: 900px) {
-            header {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 14px;
-            }
-
-            .page {
-                grid-template-columns: 1fr;
-                padding: 16px;
-            }
-
-            .mini-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .viewer-header {
-                flex-direction: column;
-            }
-        }
-
-        @media (max-width: 560px) {
-            .brand {
-                align-items: flex-start;
-            }
-
-            .brand-copy h1 {
-                font-size: 1.08rem;
-            }
-
-            .mini-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .viewer svg {
-                min-height: 380px;
-            }
-        }
-    </style>
+@media (max-width: 1100px) {
+    .exp3-wrap { padding: 14px; }
+    .defect-workspace { grid-template-columns: 1fr; }
+    .tree-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); }
+}
+</style>
 </head>
-<body>
-    <header>
-        <div class="brand">
-            <img src="../bvrit-logo.png" alt="BVRIT">
-            <div class="brand-mark"><i class="fas fa-bug"></i></div>
-            <div class="brand-copy">
-                <h1>DEFECTAVIZ</h1>
-                <p>Experiment 3 | Crystal Defects Virtual Demonstrator</p>
-            </div>
+<body class="lab-body">
+<header class="lab-header">
+    <div class="lab-brand">
+        <a href="../index.html" class="lab-logo-link" title="Return to Virtual Lab Homepage"><img src="../bvrit-logo.png" alt="BVRIT Logo"></a>
+        <div>
+            <div class="lab-eyebrow">Unit I · Experiment 3</div>
+            <h1 class="lab-title">CRYSTAVIZ: Crystal Defects Visualizer</h1>
         </div>
-        <a href="../index.html" class="back-btn"><i class="fas fa-arrow-left"></i> Back to Lab</a>
-    </header>
+    </div>
+    <div class="exp-nav-actions"></div>
+</header>
+<div class="subbar">
+    <div class="cat-tabs">
+        <button class="cat-tab active" data-cat="point"   onclick="app.setCategory('point')">POINT (5)</button>
+        <button class="cat-tab"        data-cat="line"    onclick="app.setCategory('line')">LINE (3)</button>
+        <button class="cat-tab"        data-cat="surface" onclick="app.setCategory('surface')">SURFACE (2)</button>
+        <button class="cat-tab"        data-cat="volume"  onclick="app.setCategory('volume')">VOLUME (4)</button>
+    </div>
+    <button class="anim-ctrl-btn" id="pauseBtn" type="button" onclick="app.togglePause()">
+        <i class="fas fa-pause"></i> Pause Animation
+    </button>
+</div>
+<main class="exp3-wrap">
+    <div class="overview-banner">
+        <span class="ov-label"><i class="fas fa-bullseye"></i> Experiment Overview &amp; Objective</span>
+        <p>Compare 0D Point, 1D Line (dislocations), 2D Surface (grain/twin boundaries), and 3D Volume crystal defects through live physics animations to understand how imperfections govern diffusion, strength, and fracture.</p>
+    </div>
+<div class="defect-workspace" id="main">
+    <div class="tree-panel" id="sidebar">
+        <div class="tree-section">
+            <div class="tree-hd"><div class="tree-hd-dot"></div>POINT DEFECTS</div>
+            <div class="tree-item active" data-id="vacancy"        data-cat="point"   onclick="app.setDefect('vacancy')">Vacancy<span class="tree-badge">NON-IONIC</span></div>
+            <div class="tree-item"        data-id="substitutional" data-cat="point"   onclick="app.setDefect('substitutional')">Substitutional<span class="tree-badge">IMPURITY</span></div>
+            <div class="tree-item"        data-id="interstitial"   data-cat="point"   onclick="app.setDefect('interstitial')">Interstitial<span class="tree-badge">IMPURITY</span></div>
+            <div class="tree-item"        data-id="frenkel"        data-cat="point"   onclick="app.setDefect('frenkel')">Frenkel<span class="tree-badge">IONIC</span></div>
+            <div class="tree-item"        data-id="schottky"       data-cat="point"   onclick="app.setDefect('schottky')">Schottky<span class="tree-badge">IONIC</span></div>
+        </div>
+        <div class="tree-section">
+            <div class="tree-hd"><div class="tree-hd-dot line"></div>LINE DEFECTS</div>
+            <div class="tree-item" data-id="edge"  data-cat="line" onclick="app.setDefect('edge')">Edge Dislocation<span class="tree-badge">1D</span></div>
+            <div class="tree-item" data-id="screw" data-cat="line" onclick="app.setDefect('screw')">Screw Dislocation<span class="tree-badge">1D</span></div>
+            <div class="tree-item" data-id="mixed" data-cat="line" onclick="app.setDefect('mixed')">Mixed Dislocation<span class="tree-badge">1D</span></div>
+        </div>
+        <div class="tree-section">
+            <div class="tree-hd"><div class="tree-hd-dot surface"></div>SURFACE DEFECTS</div>
+            <div class="tree-item" data-id="grain" data-cat="surface" onclick="app.setDefect('grain')">Grain Boundary<span class="tree-badge">2D</span></div>
+            <div class="tree-item" data-id="twin"  data-cat="surface" onclick="app.setDefect('twin')">Twin Boundary<span class="tree-badge">2D</span></div>
+        </div>
+        <div class="tree-section">
+            <div class="tree-hd"><div class="tree-hd-dot volume"></div>VOLUME DEFECTS</div>
+            <div class="tree-item" data-id="void"      data-cat="volume" onclick="app.setDefect('void')">Void<span class="tree-badge">3D</span></div>
+            <div class="tree-item" data-id="porosity"  data-cat="volume" onclick="app.setDefect('porosity')">Porosity<span class="tree-badge">3D</span></div>
+            <div class="tree-item" data-id="crack"     data-cat="volume" onclick="app.setDefect('crack')">Crack<span class="tree-badge">3D</span></div>
+            <div class="tree-item" data-id="inclusion" data-cat="volume" onclick="app.setDefect('inclusion')">Inclusion<span class="tree-badge">3D</span></div>
+        </div>
+    </div>
+    <div id="canvas-wrap">
+        <div id="diagram-title">
+            EXPERIMENT 3 / CRYSTAL DEFECTS —
+            <span class="title-name" id="title-name">VACANCY</span>
+            <span class="title-cat"  id="title-cat">POINT</span>
+            <span class="mode-pill" id="mode-pill">ANIMATED SVG</span>
+        </div>
+        <svg id="svg-canvas" xmlns="http://www.w3.org/2000/svg"></svg>
+        <canvas id="anim-canvas"></canvas>
+        <div id="legend-bar"></div>
+    </div>
+    <div class="info-side" id="info-panel">
+        <div class="ip-head">
+            <div class="ip-type" id="ip-type">POINT DEFECT · NON-IONIC</div>
+            <div class="ip-name" id="ip-name">Vacancy</div>
+            <div class="ip-sub"  id="ip-sub">A missing atom from its regular lattice site</div>
+        </div>
+        <div class="ip-body">
+            <div class="ip-desc" id="ip-desc"></div>
+            <div><div class="ip-sec-title">Properties</div><div id="ip-stats"></div></div>
+            <div><div class="ip-sec-title">Examples</div><ul class="eg-list" id="ip-examples"></ul></div>
+        </div>
+    </div>
+</div>
+<div id="quiz-container"></div>
+</main>
 
-    <main class="page">
-        <aside class="panel sidebar">
-            <div class="section-label">Defect Map</div>
-            <div class="group-list" id="groupList"></div>
-        </aside>
+<script>
+// ── DATA ──────────────────────────────────────────────────────
+const DB = {
+  vacancy:{
+    name:'Vacancy',cat:'point',sub:'POINT DEFECT · NON-IONIC',title:'VACANCY',titleCat:'POINT',
+    subtitle:'A missing atom from its regular lattice site',
+    desc:'A <b>vacancy</b> is the simplest crystal defect — one atom is missing from its expected lattice position. Vacancies are thermodynamically inevitable above 0 K because thermal energy lets atoms jump away from their sites. Their concentration grows exponentially with temperature: <b>n/N ∝ exp(−Eᵥ/kT)</b>. Vacancies are the primary mechanism enabling <b>solid-state diffusion</b>.',
+    stats:[['Dimension','0D — Point'],['Charge effect','Neutral'],['Formation energy','0.5 – 2.0 eV'],['Concentration','∝ exp(−Eᵥ/kT)'],['Key role','Enables atom diffusion']],
+    examples:['Cu, Ag, Au vacancies in FCC noble metals','Fe vacancy in α-iron enabling diffusion','Si vacancy relevant in semiconductor doping'],
+    legend:[['#4a8fc4','Host atom'],['#ff4d6d','Vacant site (dashed)'],['#ffc94d','Escaped atom']],
+  },
+  substitutional:{
+    name:'Substitutional Impurity',cat:'point',sub:'POINT DEFECT · NON-IONIC · IMPURITY',title:'SUBSTITUTIONAL',titleCat:'POINT',
+    subtitle:'A foreign atom replacing a host atom at its lattice site',
+    desc:'A <b>substitutional impurity</b> replaces a host atom at a regular lattice site. According to the <b>Hume-Rothery rules</b>, significant solid solubility requires: atomic size within ±15%, similar crystal structure, similar electronegativity, and compatible valence. Size mismatch creates local lattice strain around the impurity.',
+    stats:[['Dimension','0D — Point'],['Size rule','±15% of host radius'],['Valence','Similar preferred'],['Electronegativity','Must be close'],['Example','Ni in Cu — complete solubility']],
+    examples:['Ni dissolved in Cu → cupronickel alloy','Zn in Cu → brass (up to 35% Zn)','Cr in Fe → stainless steel (>12% Cr)'],
+    legend:[['#4a8fc4','Host atom'],['#ffc94d','Foreign atom (similar size, replaces host)']],
+  },
+  interstitial:{
+    name:'Interstitial Impurity',cat:'point',sub:'POINT DEFECT · NON-IONIC · IMPURITY',title:'INTERSTITIAL',titleCat:'POINT',
+    subtitle:'A small foreign atom occupying a gap between host atoms',
+    desc:'<b>Interstitial impurities</b> are atoms much smaller than the host that squeeze into the natural voids (interstices) between lattice atoms without displacing any. They create a <b>compressive strain field</b> in the surrounding lattice. The size requirement is strict: r_impurity < 0.59 × r_host. Carbon in iron (steel) is the most industrially important example.',
+    stats:[['Dimension','0D — Point'],['Size req.','r_imp < 0.59 r_host'],['Strain','Compressive (pushes outward)'],['Diffusivity','Faster than substitutional'],['Key example','C in Fe → steel hardening']],
+    examples:['C in Fe → formation of steel (up to 2.14 wt% C)','H in Pd for hydrogen storage applications','N in Fe during nitriding surface treatment'],
+    legend:[['#4a8fc4','Host atom (large)'],['#39e87a','Interstitial atom (small, in gap)']],
+  },
+  frenkel:{
+    name:'Frenkel Defect',cat:'point',sub:'POINT DEFECT · IONIC',title:'FRENKEL DEFECT',titleCat:'IONIC',
+    subtitle:'Cation leaves its site and moves to a nearby interstitial position',
+    desc:'A <b>Frenkel defect</b> occurs in ionic crystals when a cation (the smaller ion) is displaced from its regular lattice site to a nearby interstitial position. This creates a <b>cation vacancy + cation interstitial pair</b>. The anion sublattice remains intact. Electrical neutrality is maintained. The displaced cation stays close to its original site.',
+    stats:[['Crystal type','Ionic (AgCl, ZnS, CaF₂)'],['Defect pair','Cation vacancy + cation interstitial'],['Anion sublattice','Remains perfect'],['Charge balance','Maintained (no ions lost)'],['Density','Essentially unchanged']],
+    examples:['AgCl — basis of photographic film sensitivity','AgBr — photosensitive in X-ray film','ZnS — zinc sulfide phosphor materials'],
+    legend:[['#7ab8e8','Anion (large, stays fixed)'],['#60a5fa','Cation (normal site)'],['#ffc94d','Displaced cation (interstitial)'],['#ff4d6d','Cation vacancy (empty site)']],
+  },
+  schottky:{
+    name:'Schottky Defect',cat:'point',sub:'POINT DEFECT · IONIC',title:'SCHOTTKY DEFECT',titleCat:'IONIC',
+    subtitle:'Equal cation + anion vacancies; both migrate to crystal surface',
+    desc:'A <b>Schottky defect</b> involves removing equal numbers of cations and anions from the crystal interior and placing them on the surface. This maintains <b>electrical neutrality</b> and stoichiometry, but leaves paired vacancies inside the crystal. Since atoms are removed, the crystal <b>density decreases</b>. This is the dominant defect in NaCl-type ionic crystals.',
+    stats:[['Crystal type','Ionic (NaCl, MgO, KCl)'],['Defect type','Paired vacancies (cation + anion)'],['Charge balance','Maintained'],['Stoichiometry','Maintained'],['Density','Decreases (atoms removed)']],
+    examples:['NaCl (table salt) — textbook Schottky crystal','MgO refractory ceramics (high-temp use)','KCl and other alkali halide crystals'],
+    legend:[['#f87171','Anion'],['#60a5fa','Cation'],['#f8717155','Anion vacancy (dashed)'],['#60a5fa55','Cation vacancy (dashed)']],
+  },
+  edge:{
+    name:'Edge Dislocation',cat:'line',sub:'LINE DEFECT · 1D',title:'EDGE DISLOCATION',titleCat:'LINE',
+    subtitle:'An extra half-plane of atoms inserted into the crystal',
+    desc:'An <b>edge dislocation</b> is formed by inserting an extra half-plane of atoms into the crystal. The dislocation line runs along the bottom edge of this half-plane. The region <b>above</b> the slip plane is in compression; the region <b>below</b> is in tension. The <b>Burgers vector b</b> is perpendicular to the dislocation line and parallel to the slip direction.',
+    stats:[['Symbol','⊥ (inverted T)'],['Burgers vector b','⊥ to dislocation line'],['Slip plane','Where b meets the dislocation line'],['Above slip plane','Compressive stress'],['Below slip plane','Tensile stress']],
+    examples:['Plastic deformation in Al and Cu under load','Work hardening — dislocation pile-up','Slip bands visible on polished metal surfaces'],
+    legend:[['#4a8fc4','Regular lattice atom'],['#ffc94d','Extra half-plane atoms'],['#ff4d6d','Dislocation core (⊥)'],['#00d4ff','Burgers vector b']],
+  },
+  screw:{
+    name:'Screw Dislocation',cat:'line',sub:'LINE DEFECT · 1D',title:'SCREW DISLOCATION',titleCat:'LINE',
+    subtitle:'Crystal lattice is sheared into a helical (spiral ramp) configuration',
+    desc:'A <b>screw dislocation</b> is formed by a shear displacement parallel to the dislocation line — imagine cutting a crystal and shearing the top half by one lattice spacing. Traversing a circuit around the dislocation core traces a <b>helix (spiral staircase)</b>. The Burgers vector <b>b</b> is parallel to the dislocation line (unlike edge dislocations).',
+    stats:[['Burgers vector b','∥ to dislocation line'],['Stress field','Pure shear (no compression/tension)'],['Cross-slip','Possible — can change slip plane'],['Crystal growth','Creates spiral growth steps on surfaces'],['Motion','Glide + cross-slip both possible']],
+    examples:['Spiral growth steps on silicon crystal faces','Low-T deformation in BCC metals (Fe, W)','Frank-Read source for dislocation multiplication'],
+    legend:[['#4a8fc4','Regular atom'],['#b97aff','Atoms displaced along helix'],['#00d4ff','Burgers vector b (parallel to line)']],
+  },
+  mixed:{
+    name:'Mixed Dislocation',cat:'line',sub:'LINE DEFECT · 1D',title:'MIXED DISLOCATION',titleCat:'LINE',
+    subtitle:'Dislocation with both edge and screw components — the common case',
+    desc:'A <b>mixed dislocation</b> has both edge and screw character along its length. A <b>dislocation loop</b> is the clearest example: the top and bottom segments are pure edge (b ⊥ line), the left and right segments are pure screw (b ∥ line), and the diagonal corners are mixed. The Burgers vector b is constant around the loop even as the character changes.',
+    stats:[['Burgers vector b','Constant around loop; oblique to line'],['Edge component','b·sin θ'],['Screw component','b·cos θ'],['Common form','Dislocation loop (irradiation, deformation)'],['In real metals','Almost all dislocations are mixed']],
+    examples:['Dislocation loops in neutron-irradiated steel','Misfit dislocations at thin-film/substrate interfaces','Frank partial dislocations bounding stacking faults'],
+    legend:[['#ffc94d','Pure edge segment (b ⊥ line)'],['#00d4ff','Pure screw segment (b ∥ line)'],['#b97aff','Mixed segment (oblique b)']],
+  },
+  grain:{
+    name:'Grain Boundary',cat:'surface',sub:'SURFACE DEFECT · 2D',title:'GRAIN BOUNDARY',titleCat:'SURFACE',
+    subtitle:'Interface between two crystal grains of different orientation',
+    desc:'A <b>grain boundary</b> is a 2D planar defect separating two regions (grains) of identical crystal structure but different crystallographic orientation. The atoms at the boundary are in poor registry — disordered compared to either grain. Grain boundaries are <b>barriers to dislocation motion</b>, which is why smaller grains give stronger metals: <b>Hall-Petch: σ_y ∝ d⁻¹/²</b>.',
+    stats:[['Dimension','2D — Planar'],['Width','~2–5 atom diameters'],['Boundary energy','0.5–1.0 J/m²'],['Effect on strength','↑ strength as grain size ↓ (Hall-Petch)'],['Types','Low-angle, high-angle, tilt, twist']],
+    examples:['Fine-grained steel: grain refinement = strongest hardening mechanism','Recrystallization after cold working annihilates dislocations','Single-crystal turbine blades avoid grain boundaries entirely'],
+    legend:[['#93c5fd','Grain A atoms'],['#86efac','Grain B atoms (different orientation)'],['#ffc94d','Boundary atoms (disordered)']],
+  },
+  twin:{
+    name:'Twin Boundary',cat:'surface',sub:'SURFACE DEFECT · 2D',title:'TWIN BOUNDARY',titleCat:'SURFACE',
+    subtitle:'Crystal regions that are mirror images across the twin plane',
+    desc:'A <b>twin boundary</b> separates two crystal regions that are exact <b>mirror reflections</b> of each other across the twin plane. Because the atoms across the interface still have many near-perfect neighbors, twin boundaries have very <b>low energy</b> (0.01–0.1 J/m²), much lower than ordinary grain boundaries. Annealing twins form in FCC metals during heat treatment; deformation twins form in HCP and BCC metals under rapid loading.',
+    stats:[['Dimension','2D — Planar'],['Boundary energy','0.01–0.1 J/m² (very low)'],['Atomic matching','Near-perfect mirror symmetry'],['Annealing twins','Form in FCC (Cu, brass) during anneal'],['Deformation twins','Form in HCP (Mg, Ti) under impact']],
+    examples:['Annealing twins clearly visible in polished Cu and brass','Deformation twins in Mg alloys under shock loading','Nanotwinned Cu: simultaneously strong and ductile'],
+    legend:[['#93c5fd','Matrix region atoms'],['#86efac','Twin region atoms (mirror image)'],['#ffc94d','Twin boundary plane']],
+  },
+  void:{
+    name:'Void',cat:'volume',sub:'VOLUME DEFECT · 3D',title:'VOID',titleCat:'VOLUME',
+    subtitle:'A cluster of vacancies forming a large empty cavity',
+    desc:'A <b>void</b> is a three-dimensional empty region formed by the clustering of many vacancies. They form by <b>radiation damage</b> (fast neutrons knock atoms off their sites), the <b>Kirkendall effect</b> in diffusion couples (where unequal atomic fluxes leave a void), or solidification shrinkage. Voids cause measurable <b>swelling and density reduction</b> in nuclear reactor materials.',
+    stats:[['Dimension','3D — Volumetric cavity'],['Size range','1 nm to ~1 µm'],['Formation mechanisms','Radiation, Kirkendall effect, solidification'],['Key effect','Swelling + density decrease'],['Nuclear concern','Major in fission reactor steels']],
+    examples:['Radiation swelling in 316SS nuclear reactor cladding','Kirkendall voids at Cu/Ni diffusion couple interfaces','Solidification shrinkage voids in steel castings'],
+    legend:[['#4a8fc4','Host matrix atoms'],['#060d18','Void (empty space)'],['#1e4080','Void boundary']],
+  },
+  porosity:{
+    name:'Porosity',cat:'volume',sub:'VOLUME DEFECT · 3D',title:'POROSITY',titleCat:'VOLUME',
+    subtitle:'Distributed gas-filled or empty pores throughout the material',
+    desc:'<b>Porosity</b> refers to pores (small cavities) distributed through the material. <b>Closed porosity</b> consists of isolated internal pores with no surface connection; <b>open porosity</b> is connected to the external surface. Both types reduce density, elastic modulus, and strength. Porosity is quantified by the <b>Archimedes method</b> (measuring density change) and minimized in structural components.',
+    stats:[['Dimension','3D — Distributed pores'],['Closed porosity','Isolated; sealed inside material'],['Open porosity','Connected to surface'],['Effects','↓ E, ↓ σ_y, ↓ density, ↓ fatigue life'],['Measurement','Archimedes density method']],
+    examples:['Gas porosity defects in aluminium castings','Residual pores in sintered ceramics and PM steels','Designed porosity in bone scaffolds for tissue ingrowth'],
+    legend:[['#4a8fc4','Dense matrix'],['#060d18','Closed pore (isolated)'],['#1e5080','Open pore (surface-connected)']],
+  },
+  crack:{
+    name:'Crack',cat:'volume',sub:'VOLUME DEFECT · 3D',title:'CRACK',titleCat:'VOLUME',
+    subtitle:'A sharp discontinuity that concentrates stress and can propagate',
+    desc:'A <b>crack</b> is a sharp planar discontinuity with two free surfaces separated by essentially zero gap. The crack <b>tip</b> is an intense stress concentrator: σ_tip ≈ 2σ√(a/ρ) where a is crack length and ρ is tip radius. Crack propagation occurs when the stress intensity factor <b>K_I exceeds K_IC</b> (fracture toughness). The three crack modes are: Mode I (opening/tensile), Mode II (in-plane shear), Mode III (out-of-plane tearing).',
+    stats:[['Tip stress','σ_tip ≈ 2σ · √(a/ρ)'],['Propagation crit.','K_I > K_IC'],['Mode I','Crack opening (most dangerous)'],['Mode II','In-plane sliding shear'],['Mode III','Out-of-plane tearing']],
+    examples:['Fatigue cracks in aircraft wing root fittings','Thermal shock cracking in glass and ceramics','Hydrogen embrittlement cracks in high-strength steel bolts'],
+    legend:[['#4a8fc4','Intact material'],['#1a2a44','Crack faces (free surfaces)'],['#ff4d6d','Crack tip (stress concentration)'],['#ffc94d','Applied stress σ']],
+  },
+  inclusion:{
+    name:'Inclusion',cat:'volume',sub:'VOLUME DEFECT · 3D',title:'INCLUSION',titleCat:'VOLUME',
+    subtitle:'A second-phase particle embedded within the crystal matrix',
+    desc:'An <b>inclusion</b> is a particle of a different phase (oxide, sulfide, carbide, nitride) embedded in the matrix. <b>Incoherent inclusions</b> have no matching orientation with the matrix — they create misfit stress fields and are common crack nucleation sites, reducing ductility. <b>Coherent precipitates</b> (e.g. γ\' Ni₃Al in nickel superalloys) are deliberately engineered for <b>precipitation hardening</b>.',
+    stats:[['Dimension','3D — Particle in matrix'],['Incoherent','Misfit → crack nucleation'],['Coherent','Lattice-matched → hardening'],['Common types','MnS, Al₂O₃, TiC, Ni₃Al (γ\')'],['Control method','Clean steelmaking, AOD/VAR refining']],
+    examples:["MnS inclusions in free-machining steel improve machinability","Al₂O₃ in deoxidized steel can initiate fatigue cracks","γ' Ni₃Al precipitates give superalloys exceptional creep resistance"],
+    legend:[['#4a8fc4','Matrix atoms'],['#c87a14','Inclusion particle (second phase)'],['#ffc94d80','Misfit strain zone around inclusion']],
+  },
+};
 
-        <section class="panel hero-panel">
-            <div class="eyebrow"><i class="fas fa-microscope"></i> Learn by visual comparison</div>
-            <div class="intro">
-                <h2>Crystal defects from atomic scale to macroscopic failure</h2>
-                <p>
-                    This module demonstrates how ideal crystal order breaks down. Select a defect family, then switch between
-                    individual defect types to compare lattice distortion, missing atoms, dislocations, boundaries and bulk flaws.
-                </p>
-            </div>
+let IS_PAUSED = false;
 
-            <div class="mini-grid">
-                <div class="mini-card">
-                    <span>Point</span>
-                    <strong>Vacancy, impurity, Frenkel and Schottky defects</strong>
-                </div>
-                <div class="mini-card">
-                    <span>Line</span>
-                    <strong>Edge, screw and mixed dislocations</strong>
-                </div>
-                <div class="mini-card">
-                    <span>Surface</span>
-                    <strong>Grain boundaries and twin boundaries</strong>
-                </div>
-                <div class="mini-card">
-                    <span>Volume</span>
-                    <strong>Voids, porosity, cracks and inclusions</strong>
-                </div>
-            </div>
+// ── SVG HELPERS ───────────────────────────────────────────────
+function svgEl(tag, attrs, ...kids) {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k,v] of Object.entries(attrs||{})) e.setAttribute(k,v);
+    kids.forEach(k => typeof k==='string' ? e.appendChild(document.createTextNode(k)) : e.appendChild(k));
+    return e;
+}
+function circle(cx,cy,r,fill,extra={}) {
+    return svgEl('circle',{cx,cy,r,fill,stroke:'rgba(0,0,0,0.45)','stroke-width':'1.5',...extra});
+}
+function text(x,y,txt,fill,anchor='middle',size=11,weight=600) {
+    return svgEl('text',{x,y,fill,'font-family':'JetBrains Mono, Consolas, monospace','font-size':size,'font-weight':weight,'text-anchor':anchor},txt);
+}
+function line(x1,y1,x2,y2,stroke,sw=1.5,extra={}) {
+    return svgEl('line',{x1,y1,x2,y2,stroke,'stroke-width':sw,...extra});
+}
+function arrow(svg,x1,y1,x2,y2,color,label='') {
+    const id='m'+Math.random().toString(36).slice(2,6);
+    let defs=svg.querySelector('defs');
+    if(!defs){defs=svgEl('defs');svg.insertBefore(defs,svg.firstChild);}
+    const mk=svgEl('marker',{id,markerWidth:'7',markerHeight:'5',refX:'5',refY:'2.5',orient:'auto'});
+    mk.appendChild(svgEl('polygon',{points:'0 0, 7 2.5, 0 5',fill:color}));
+    defs.appendChild(mk);
+    svg.appendChild(svgEl('line',{x1,y1,x2,y2,stroke:color,'stroke-width':'2','marker-end':`url(#${id})`}));
+    if(label){
+        const mx=(+x1+(+x2))/2+(y2-y1>20?12:0);
+        const my=(+y1+(+y2))/2+(x2-x1>20?-8:0);
+        svg.appendChild(text(mx,my,label,color,'middle',11,700));
+    }
+}
+function grid(svg, rows, cols, ox, oy, sp, {skipFn, highlightFn, atomR=13, bondColor='rgba(74,143,196,0.22)'}={}) {
+    const atoms=[];
+    for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) {
+        if(skipFn&&skipFn(r,c)) continue;
+        const x=ox+c*sp, y=oy+r*sp;
+        if(c<cols-1&&!(skipFn&&skipFn(r,c+1))) svg.insertBefore(line(x,y,x+sp,y,bondColor),svg.firstChild);
+        if(r<rows-1&&!(skipFn&&skipFn(r+1,c))) svg.insertBefore(line(x,y,x,y+sp,bondColor),svg.firstChild);
+    }
+    for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) {
+        if(skipFn&&skipFn(r,c)){atoms.push(null);continue;}
+        const x=ox+c*sp, y=oy+r*sp;
+        const h=highlightFn&&highlightFn(r,c);
+        const m=circle(x,y,h?h.r||atomR:atomR,h?h.color:'#4a8fc4',h&&h.extra?h.extra:{});
+        svg.appendChild(m);
+        atoms.push({x,y,r,c,el:m});
+    }
+    return atoms;
+}
 
-            <div class="viewer-shell">
-                <div class="viewer-header">
-                    <div class="viewer-title">
-                        <h3 id="viewerName">Vacancy</h3>
-                        <p id="viewerSummary"></p>
-                    </div>
-                    <div class="badge" id="familyBadge"></div>
-                </div>
-                <div class="viewer" id="viewerStage"></div>
-                <div class="legend" id="legend"></div>
-            </div>
-        </section>
+// ── DIAGRAM BUILDERS ──────────────────────────────────────────
+const DRAW = {
+vacancy(svg,W,H){
+    const sp=62,rows=5,cols=6,ox=(W-(cols-1)*sp)/2,oy=(H-(rows-1)*sp)/2+10;
+    const VR=2,VC=2;
+    grid(svg,rows,cols,ox,oy,sp,{skipFn:(r,c)=>r===VR&&c===VC});
+    const vx=ox+VC*sp,vy=oy+VR*sp;
+    svg.appendChild(svgEl('circle',{cx:vx,cy:vy,r:13,fill:'rgba(255,77,109,0.12)',stroke:'#ff4d6d','stroke-width':'2','stroke-dasharray':'5,3',class:'defect-pulse'}));
+    svg.appendChild(text(vx,vy+5,'?','#ff4d6d','middle',13,700));
+    const ghost=svgEl('g',{class:'float-up'});
+    ghost.appendChild(circle(vx,vy-90,13,'#ffc94d'));
+    svg.appendChild(ghost);
+    arrow(svg,vx,vy-70,vx,vy-22,'#ffc94d');
+    svg.appendChild(text(vx,vy-108,'atom escaped to surface','#ffc94d','middle',11,600));
+    svg.appendChild(text(vx,vy-21,'Vacancy','#ff4d6d','middle',11,700));
+    svg.appendChild(text(W/2,H-8,'A vacancy = one atom missing from its lattice site. Enables diffusion.','#cbd5e1','middle',11,400));
+},
+substitutional(svg,W,H){
+    const sp=60,rows=5,cols=6,ox=(W-(cols-1)*sp)/2,oy=(H-(rows-1)*sp)/2+10;
+    const SR=2,SC=3;
+    grid(svg,rows,cols,ox,oy,sp,{highlightFn:(r,c)=>r===SR&&c===SC?{color:'#ffc94d',r:14}:null});
+    const sx=ox+SC*sp,sy=oy+SR*sp;
+    arrow(svg,sx,sy-70,sx,sy-18,'#ffc94d');
+    svg.appendChild(text(sx,sy-76,'foreign atom (replaces host)','#ffc94d','middle',11,600));
+    const bx=Math.max(20,W-165),by=H-80;
+    svg.appendChild(svgEl('rect',{x:bx-10,y:by-20,width:160,height:66,fill:'rgba(0,0,0,0.35)',rx:'4',stroke:'rgba(255,255,255,0.06)','stroke-width':'1'}));
+    svg.appendChild(circle(bx+10,by,13,'#4a8fc4'));
+    svg.appendChild(text(bx+30,by+4,'host atom','#7ab8e8','start',10,400));
+    svg.appendChild(circle(bx+10,by+36,14,'#ffc94d'));
+    svg.appendChild(text(bx+30,by+40,'foreign (±15% size)','#ffc94d','start',10,400));
+    svg.appendChild(text(W/2,H-8,'Substitutional impurity: foreign atom fits into a regular lattice site.','#cbd5e1','middle',11,400));
+},
+interstitial(svg,W,H){
+    const sp=70,rows=4,cols=5,ox=(W-(cols-1)*sp)/2,oy=(H-(rows-1)*sp)/2-10;
+    grid(svg,rows,cols,ox,oy,sp,{atomR:16});
+    const ix=ox+1.5*sp,iy=oy+1.5*sp;
+    const ig=svgEl('g',{class:'drift'});
+    ig.appendChild(circle(ix,iy,8,'#39e87a',{stroke:'rgba(57,232,122,0.6)','stroke-width':'1.5'}));
+    svg.appendChild(ig);
+    for(const rr of [28,46,66]) svg.appendChild(svgEl('circle',{cx:ix,cy:iy,r:rr,fill:'none',stroke:'rgba(57,232,122,0.18)','stroke-width':'1','stroke-dasharray':'3,3'}));
+    arrow(svg,ix+80,iy-30,ix+14,iy-8,'#39e87a');
+    svg.appendChild(text(ix+88,iy-36,'interstitial atom','#39e87a','start',11,600));
+    svg.appendChild(text(ix+88,iy-20,'(much smaller, fits in gap)','#39e87a','start',10,400));
+    const bx=Math.max(30,ox-60),by=H-70;
+    svg.appendChild(circle(bx,by,16,'#4a8fc4'));
+    svg.appendChild(text(bx+22,by+4,'host','#7ab8e8','start',10,400));
+    svg.appendChild(circle(bx,by+38,8,'#39e87a'));
+    svg.appendChild(text(bx+22,by+42,'interstitial','#39e87a','start',10,400));
+    svg.appendChild(text(W/2,H-8,'Interstitial impurity: small foreign atom sits in void between host atoms.','#cbd5e1','middle',11,400));
+},
+frenkel(svg,W,H){
+    const sp=62,rows=4,cols=5,ox=(W-(cols-1)*sp)/2,oy=(H-(rows-1)*sp)/2+10;
+    const VR=1,VC=1;
+    for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+        const x=ox+c*sp,y=oy+r*sp;
+        if(r===VR&&c===VC){
+            svg.appendChild(svgEl('circle',{cx:x,cy:y,r:11,fill:'rgba(255,77,109,0.1)',stroke:'#ff4d6d','stroke-width':'2','stroke-dasharray':'4,3',class:'defect-pulse'}));
+            svg.appendChild(text(x,y+4,'vacancy','#ff4d6d','middle',9,600));
+            continue;
+        }
+        const isAnion=(r+c)%2===0;
+        svg.appendChild(circle(x,y,isAnion?19:11,isAnion?'#7ab8e8':'#60a5fa'));
+        if(c<cols-1){
+            if(!(r===VR&&c+1===VC)&&!(r===VR&&c===VC))
+                svg.insertBefore(line(x,y,x+sp,y,'rgba(100,160,220,0.2)'),svg.firstChild);
+        }
+    }
+    const dx=ox+2.5*sp,dy=oy+0.35*sp;
+    const dg=svgEl('g',{class:'drift'});
+    dg.appendChild(circle(dx,dy,11,'#ffc94d',{stroke:'rgba(255,201,77,0.7)','stroke-width':'1.5'}));
+    svg.appendChild(dg);
+    svg.appendChild(text(dx,dy-18,'displaced cation (interstitial)','#ffc94d','middle',10,600));
+    arrow(svg,ox+VC*sp+14,oy+VR*sp-6,dx-12,dy+6,'#ffc94d');
+    const bx=60,by=H-70;
+    svg.appendChild(circle(bx,by,19,'#7ab8e8'));
+    svg.appendChild(text(bx+26,by+4,'anion (large, fixed)','#7ab8e8','start',10,400));
+    svg.appendChild(circle(bx,by+40,11,'#60a5fa'));
+    svg.appendChild(text(bx+26,by+44,'cation (small, mobile)','#60a5fa','start',10,400));
+    svg.appendChild(text(W/2,H-8,'Frenkel: cation moves to interstitial → paired (vacancy + interstitial); charge neutral.','#cbd5e1','middle',11,400));
+},
+schottky(svg,W,H){
+    const sp=62,rows=4,cols=5,ox=(W-(cols-1)*sp)/2,oy=(H-(rows-1)*sp)/2+10;
+    const CVr=1,CVc=1, AVr=2,AVc=3;
+    for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+        const x=ox+c*sp,y=oy+r*sp;
+        const isAnion=(r+c)%2===0;
+        const isCatVac=r===CVr&&c===CVc,isAniVac=r===AVr&&c===AVc;
+        if(isCatVac){
+            svg.appendChild(svgEl('circle',{cx:x,cy:y,r:11,fill:'rgba(96,165,250,0.1)',stroke:'#60a5fa','stroke-width':'2','stroke-dasharray':'4,3',class:'defect-pulse'}));
+            svg.appendChild(text(x,y+4,'Cat-vac','#60a5fa','middle',8,600));
+        } else if(isAniVac){
+            svg.appendChild(svgEl('circle',{cx:x,cy:y,r:19,fill:'rgba(248,113,113,0.1)',stroke:'#f87171','stroke-width':'2','stroke-dasharray':'4,3',class:'defect-pulse'}));
+            svg.appendChild(text(x,y+4,'Ani-vac','#f87171','middle',8,600));
+        } else {
+            svg.appendChild(circle(x,y,isAnion?19:11,isAnion?'#f87171':'#60a5fa'));
+        }
+        if(c<cols-1) svg.insertBefore(line(x,y,x+sp,y,'rgba(140,100,100,0.2)'),svg.firstChild);
+        if(r<rows-1) svg.insertBefore(line(x,y,x,y+sp,'rgba(140,100,100,0.2)'),svg.firstChild);
+    }
+    const mg1=svgEl('g',{class:'float-up'});
+    mg1.appendChild(circle(ox+CVc*sp,oy-55,11,'#60a5fa',{opacity:'0.8'}));
+    svg.appendChild(mg1);
+    const mg2=svgEl('g',{style:'animation:floatup 2.5s 0.6s ease-in-out infinite'});
+    mg2.appendChild(circle(ox+AVc*sp,oy-55,19,'#f87171',{opacity:'0.8'}));
+    svg.appendChild(mg2);
+    svg.appendChild(text(W/2,oy-72,'both ions migrate to crystal surface','#ffc94d','middle',10,600));
+    arrow(svg,ox+CVc*sp,oy-18,ox+CVc*sp,oy-40,'#60a5fa');
+    arrow(svg,ox+AVc*sp,oy-18,ox+AVc*sp,oy-40,'#f87171');
+    const bx=50,by=H-70;
+    svg.appendChild(circle(bx,by,19,'#f87171'));
+    svg.appendChild(text(bx+26,by+4,'anion','#f87171','start',10,400));
+    svg.appendChild(circle(bx,by+40,11,'#60a5fa'));
+    svg.appendChild(text(bx+26,by+44,'cation','#60a5fa','start',10,400));
+    svg.appendChild(text(W/2,H-8,'Schottky: equal cation+anion vacancies → surface migration → density decreases.','#cbd5e1','middle',11,400));
+},
+};
 
-        <aside class="panel details">
-            <div class="details-grid">
-                <div class="detail-card">
-                    <h4>Mechanism</h4>
-                    <p id="mechanismText"></p>
-                </div>
-                <div class="detail-card">
-                    <h4>Visual Cues</h4>
-                    <ul id="visualCues"></ul>
-                </div>
-                <div class="detail-card">
-                    <h4>Engineering Significance</h4>
-                    <p id="impactText"></p>
-                </div>
-                <div class="detail-card">
-                    <h4>Examples</h4>
-                    <div class="chip-row" id="exampleChips"></div>
-                </div>
-                <div class="detail-card">
-                    <h4>Coverage in this experiment</h4>
-                    <div class="chip-row">
-                        <span class="chip">Non-ionic vacancy</span>
-                        <span class="chip">Substitutional impurity</span>
-                        <span class="chip">Interstitial impurity</span>
-                        <span class="chip">Frenkel defect</span>
-                        <span class="chip">Schottky defect</span>
-                        <span class="chip">Edge dislocation</span>
-                        <span class="chip">Screw dislocation</span>
-                        <span class="chip">Mixed dislocation</span>
-                        <span class="chip">Grain boundary</span>
-                        <span class="chip">Twin boundary</span>
-                        <span class="chip">Void</span>
-                        <span class="chip">Porosity</span>
-                        <span class="chip">Crack</span>
-                        <span class="chip">Inclusion</span>
-                    </div>
-                </div>
-                <div class="detail-card">
-                    <h4>Credits</h4>
-                    <p class="credits">
-                        Designed for the Material Science and Metallurgy Virtual Lab, Department of Mechanical Engineering, BVRIT.
-                    </p>
-                </div>
-            </div>
-        </aside>
-    </main>
+// ── CANVAS ANIMATIONS ─────────────────────────────────────────
+const ANIM = {
+edge(canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const SP = Math.min(46, Math.floor((W - 80) / 11));
+    const ROWS = 9, COLS = 11;
+    const ox = (W - (COLS-1)*SP) / 2, oy = (H - (ROWS-1)*SP) / 2 - 10;
+    const SLIP_ROW = 4;
+    let coreCol = 1.5, vel = 0.015;
+    let raf;
 
-    <script>
-        const DEFECT_GROUPS = [
-            {
-                key: "point",
-                title: "1. Point Defects",
-                summary: "Local disruption at one or a few lattice sites.",
-                sections: [
-                    {
-                        title: "Non-ionic",
-                        items: ["vacancy", "substitutional", "interstitial"]
-                    },
-                    {
-                        title: "Ionic",
-                        items: ["frenkel", "schottky"]
-                    }
-                ]
-            },
-            {
-                key: "line",
-                title: "2. Line Defects",
-                summary: "One-dimensional lattice mismatch concentrated along a dislocation line.",
-                sections: [
-                    {
-                        title: "Dislocations",
-                        items: ["edge", "screw", "mixed"]
-                    }
-                ]
-            },
-            {
-                key: "surface",
-                title: "3. Surface Defects",
-                summary: "Two-dimensional interfaces separating crystal regions.",
-                sections: [
-                    {
-                        title: "Boundaries",
-                        items: ["grain", "twin"]
-                    }
-                ]
-            },
-            {
-                key: "volume",
-                title: "4. Volume Defects",
-                summary: "Three-dimensional flaws that occupy a measurable region.",
-                sections: [
-                    {
-                        title: "Bulk Flaws",
-                        items: ["void", "porosity", "crack", "inclusion"]
-                    }
-                ]
+    function atomPos(r, c, core) {
+        let x = ox + c * SP, y = oy + r * SP;
+        const distFromCore = c - core;
+        const distFromSlip = Math.abs(r - SLIP_ROW + 0.5);
+        const d2 = Math.sqrt(distFromCore*distFromCore + distFromSlip*distFromSlip);
+        if (d2 < 2.5) {
+            x += (distFromCore / (d2+0.5)) * 5;
+            y += ((r - SLIP_ROW + 0.5) / (d2+0.5)) * 4;
+        }
+        return [x, y];
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = (window.LabTheme ? LabTheme.colors().bg : '#000000'); ctx.fillRect(0, 0, W, H);
+        for (let r = 0; r < ROWS; r++) {
+            ctx.beginPath(); ctx.moveTo(ox-12, oy+r*SP); ctx.lineTo(ox+(COLS-1)*SP+12, oy+r*SP);
+            ctx.strokeStyle = 'rgba(74,143,196,0.1)'; ctx.lineWidth = 1; ctx.stroke();
+        }
+        for (let c = 0; c < COLS; c++) {
+            ctx.beginPath(); ctx.moveTo(ox+c*SP, oy-12); ctx.lineTo(ox+c*SP, oy+(ROWS-1)*SP+12);
+            ctx.strokeStyle = 'rgba(74,143,196,0.08)'; ctx.lineWidth = 1; ctx.stroke();
+        }
+        const slipY = oy + (SLIP_ROW - 0.5) * SP;
+        ctx.setLineDash([10, 5]);
+        ctx.beginPath(); ctx.moveTo(ox-20, slipY); ctx.lineTo(ox+(COLS-1)*SP+20, slipY);
+        ctx.strokeStyle = 'rgba(255,201,77,0.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ffc94d'; ctx.font = '600 10px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign = 'right'; ctx.fillText('slip plane', ox-24, slipY+4);
+
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                const isExtra = (r < SLIP_ROW && c === Math.round(coreCol));
+                const isCore  = isExtra && r === SLIP_ROW - 1;
+                const [x, y] = atomPos(r, c, coreCol);
+                ctx.beginPath(); ctx.arc(x, y, isCore?12:10, 0, Math.PI*2);
+                if (isCore) { ctx.fillStyle = '#ff4d6d'; ctx.shadowColor = '#ff4d6d'; ctx.shadowBlur = 12; }
+                else if (isExtra) { ctx.fillStyle = '#ffc94d'; ctx.shadowBlur = 0; }
+                else { ctx.fillStyle = '#4a8fc4'; ctx.shadowBlur = 0; }
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.2; ctx.stroke();
+                ctx.shadowBlur = 0;
             }
-        ];
+        }
+        const coreX = ox + coreCol * SP, coreY = oy + (SLIP_ROW - 1) * SP;
+        ctx.fillStyle = '#ff4d6d'; ctx.font = 'bold 18px serif';
+        ctx.textAlign = 'center'; ctx.fillText('⊥', coreX, coreY - 16);
+        ctx.fillStyle = 'rgba(248,113,113,0.7)'; ctx.font = '600 10px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign = 'right'; ctx.fillText('COMPRESSION', W - 20, oy + (SLIP_ROW-2)*SP);
+        ctx.fillStyle = 'rgba(96,165,250,0.7)'; ctx.fillText('TENSION', W - 20, oy + (SLIP_ROW+1)*SP);
 
-        const DEFECTS = {
-            vacancy: {
-                family: "Point Defect",
-                name: "Vacancy",
-                summary: "A normal lattice site is empty because an atom is missing from its expected position.",
-                mechanism: "Vacancies form when atoms leave their regular sites during solidification, diffusion or thermal agitation. Their concentration increases with temperature.",
-                cues: [
-                    "A highlighted empty lattice site marks the missing atom.",
-                    "Neighbouring atoms pull slightly inward around the vacant site.",
-                    "The rest of the lattice remains ordered, showing a localized defect."
-                ],
-                impact: "Vacancies assist diffusion and creep, and they influence sintering, recovery and high-temperature deformation.",
-                examples: ["Self-diffusion", "Thermal vacancy", "High-temperature creep"],
-                legend: [
-                    ["#b45309", "Vacant site"],
-                    ["#374151", "Host atom"],
-                    ["#f97316", "Local distortion"]
-                ],
-                draw: drawVacancy
-            },
-            substitutional: {
-                family: "Point Defect",
-                name: "Substitutional Impurity",
-                summary: "A foreign atom replaces a host atom at a normal lattice position.",
-                mechanism: "Substitutional impurities appear when solute atoms with comparable size occupy lattice sites of the solvent crystal.",
-                cues: [
-                    "One atom on a regular site has a different colour and radius.",
-                    "Nearby atoms shift to accommodate size mismatch.",
-                    "The impurity still remains on a standard lattice position."
-                ],
-                impact: "Substitutional atoms strengthen alloys through lattice strain and can change electrical, thermal and corrosion behaviour.",
-                examples: ["Cu-Ni alloys", "Brass", "Solid-solution strengthening"],
-                legend: [
-                    ["#374151", "Host atom"],
-                    ["#2563eb", "Substitutional atom"],
-                    ["#f97316", "Strain zone"]
-                ],
-                draw: drawSubstitutional
-            },
-            interstitial: {
-                family: "Point Defect",
-                name: "Interstitial Impurity",
-                summary: "A smaller foreign atom occupies the gap between normal lattice sites.",
-                mechanism: "Atoms much smaller than the host atoms fit into interstitial spaces instead of replacing the host lattice atoms.",
-                cues: [
-                    "A small atom appears between normal lattice positions.",
-                    "Surrounding atoms are pushed outward from the interstitial site.",
-                    "The host lattice points remain occupied."
-                ],
-                impact: "Interstitials produce strong lattice distortion and major strengthening effects, as seen in steel and other engineering alloys.",
-                examples: ["Carbon in iron", "Hydrogen in metals", "Nitrogen in steel"],
-                legend: [
-                    ["#374151", "Host atom"],
-                    ["#16a34a", "Interstitial atom"],
-                    ["#f97316", "Compression zone"]
-                ],
-                draw: drawInterstitial
-            },
-            frenkel: {
-                family: "Point Defect",
-                name: "Frenkel Defect",
-                summary: "In an ionic crystal, a small ion leaves its site and occupies an interstitial position, producing a vacancy-interstitial pair.",
-                mechanism: "Frenkel defects are common when cations are small enough to shift into interstitial sites without collapsing charge balance.",
-                cues: [
-                    "One cation site is vacant while the displaced cation appears nearby in an interstitial site.",
-                    "Anions remain on their regular lattice positions.",
-                    "Overall stoichiometry is preserved."
-                ],
-                impact: "Frenkel defects affect ionic conductivity and diffusion behaviour in many ceramic and ionic solids.",
-                examples: ["AgCl", "ZnS", "Ionic conductivity"],
-                legend: [
-                    ["#2563eb", "Cation"],
-                    ["#d97706", "Anion"],
-                    ["#b45309", "Vacant cation site"]
-                ],
-                draw: drawFrenkel
-            },
-            schottky: {
-                family: "Point Defect",
-                name: "Schottky Defect",
-                summary: "Equal numbers of cations and anions are missing from an ionic crystal, preserving electrical neutrality.",
-                mechanism: "Schottky defects form when paired ions leave the crystal surface or bulk lattice, leaving vacancy pairs behind.",
-                cues: [
-                    "One cation and one anion site are empty.",
-                    "The vacancy pair keeps charge neutrality intact.",
-                    "The lattice density decreases because ions are missing."
-                ],
-                impact: "Schottky defects alter density, diffusion paths and ionic transport in ceramics and salts.",
-                examples: ["NaCl", "KCl", "CsCl"],
-                legend: [
-                    ["#2563eb", "Cation"],
-                    ["#d97706", "Anion"],
-                    ["#b45309", "Vacancy pair"]
-                ],
-                draw: drawSchottky
-            },
-            edge: {
-                family: "Line Defect",
-                name: "Edge Dislocation",
-                summary: "An extra half-plane of atoms terminates inside the crystal and distorts the surrounding lattice.",
-                mechanism: "Edge dislocations arise when part of the crystal is forced to contain an incomplete atomic plane. The terminating edge is the dislocation core.",
-                cues: [
-                    "One extra half-plane ends abruptly inside the lattice.",
-                    "Atoms above the core are in compression and those below are in tension.",
-                    "The dislocation line is perpendicular to the Burgers vector."
-                ],
-                impact: "Edge dislocations enable plastic deformation and strongly influence yield strength, work hardening and recovery.",
-                examples: ["Cold working", "Slip deformation", "Strengthening by dislocation interactions"],
-                legend: [
-                    ["#374151", "Lattice lines"],
-                    ["#dc2626", "Extra half-plane"],
-                    ["#2563eb", "Dislocation core"]
-                ],
-                draw: drawEdge
-            },
-            screw: {
-                family: "Line Defect",
-                name: "Screw Dislocation",
-                summary: "The crystal planes form a helical ramp around the dislocation line due to shear distortion.",
-                mechanism: "Screw dislocations originate from shear stress that shifts one part of the crystal relative to the other.",
-                cues: [
-                    "Atomic planes step upward like a spiral staircase.",
-                    "The Burgers vector is parallel to the dislocation line.",
-                    "Slip can occur on multiple planes around the line."
-                ],
-                impact: "Screw dislocations promote slip and contribute to ductility, cross-slip and plastic flow.",
-                examples: ["Shear deformation", "Cross-slip in FCC metals", "Plasticity"],
-                legend: [
-                    ["#374151", "Reference planes"],
-                    ["#7c3aed", "Helical step"],
-                    ["#2563eb", "Dislocation line"]
-                ],
-                draw: drawScrew
-            },
-            mixed: {
-                family: "Line Defect",
-                name: "Mixed Dislocation",
-                summary: "A practical dislocation often has both edge and screw character along different parts of the same line.",
-                mechanism: "Real dislocations curve through a crystal, causing the local geometry to shift between edge-like and screw-like behaviour.",
-                cues: [
-                    "The defect line bends through the lattice.",
-                    "One segment shows extra-plane distortion while another shows shear offset.",
-                    "The Burgers vector relation changes along the line."
-                ],
-                impact: "Mixed dislocations dominate real deformation behaviour and influence hardening, recovery and slip transfer between grains.",
-                examples: ["Curved slip lines", "Cold-worked metals", "General plastic deformation"],
-                legend: [
-                    ["#dc2626", "Edge component"],
-                    ["#7c3aed", "Screw component"],
-                    ["#2563eb", "Mixed core"]
-                ],
-                draw: drawMixed
-            },
-            grain: {
-                family: "Surface Defect",
-                name: "Grain Boundary",
-                summary: "A grain boundary is an interface where neighbouring crystals meet with different orientations.",
-                mechanism: "During solidification and recrystallization, crystals grow independently and eventually impinge, creating orientation mismatch.",
-                cues: [
-                    "Atomic rows tilt differently on either side of the boundary.",
-                    "The interface is a zone of mismatch rather than a clean fracture.",
-                    "Boundary atoms are less ordered than atoms within grains."
-                ],
-                impact: "Grain boundaries affect strength, diffusion, corrosion, electrical resistance and fracture behaviour.",
-                examples: ["Polycrystalline metals", "Hall-Petch strengthening", "Grain growth control"],
-                legend: [
-                    ["#374151", "Grain A"],
-                    ["#0f766e", "Grain B"],
-                    ["#dc2626", "Boundary region"]
-                ],
-                draw: drawGrain
-            },
-            twin: {
-                family: "Surface Defect",
-                name: "Twin Boundary",
-                summary: "A twin boundary separates two crystal regions related by a mirror symmetry.",
-                mechanism: "Twinning forms during deformation or annealing when part of the crystal reorients in a mirror-like arrangement.",
-                cues: [
-                    "Atomic arrangement on one side mirrors the other side.",
-                    "The interface is more ordered than a typical grain boundary.",
-                    "The orientation change is specific and symmetric."
-                ],
-                impact: "Twins can strengthen materials, accommodate deformation and influence texture in metals and ceramics.",
-                examples: ["Deformation twins", "Annealing twins", "HCP metals"],
-                legend: [
-                    ["#374151", "Parent lattice"],
-                    ["#0891b2", "Twin lattice"],
-                    ["#dc2626", "Twin plane"]
-                ],
-                draw: drawTwin
-            },
-            void: {
-                family: "Volume Defect",
-                name: "Void",
-                summary: "A void is a localized cavity created by missing material inside the solid.",
-                mechanism: "Voids form from shrinkage, diffusion imbalance, gas entrapment or coalescence of vacancies.",
-                cues: [
-                    "A large empty pocket appears inside the bulk lattice.",
-                    "Atoms around the cavity form the local wall of the defect.",
-                    "The missing volume is concentrated in one main region."
-                ],
-                impact: "Voids reduce load-bearing area and can initiate fracture under tensile loading or creep.",
-                examples: ["Shrinkage cavity", "Creep cavitation", "Internal cavity"],
-                legend: [
-                    ["#374151", "Solid matrix"],
-                    ["#f8fafc", "Void region"],
-                    ["#b45309", "Void boundary"]
-                ],
-                draw: drawVoid
-            },
-            porosity: {
-                family: "Volume Defect",
-                name: "Porosity",
-                summary: "Porosity refers to many small pores distributed through a material.",
-                mechanism: "Porosity develops when gases are trapped, liquid metal feeds poorly, powders do not densify fully or solidification is incomplete.",
-                cues: [
-                    "Multiple rounded pores are distributed through the microstructure.",
-                    "The material contains many small empty volumes instead of one large cavity.",
-                    "Pore clustering may appear in weaker zones."
-                ],
-                impact: "Porosity lowers density, fatigue strength, toughness and sealing performance.",
-                examples: ["Castings", "Powder metallurgy", "Additive manufacturing defects"],
-                legend: [
-                    ["#374151", "Matrix"],
-                    ["#f8fafc", "Pore"],
-                    ["#b45309", "Porous region"]
-                ],
-                draw: drawPorosity
-            },
-            crack: {
-                family: "Volume Defect",
-                name: "Crack",
-                summary: "A crack is a sharp discontinuity that can grow under stress and lead to fracture.",
-                mechanism: "Cracks initiate from stress concentration, brittle phases, thermal shock, fatigue or existing defects like pores and inclusions.",
-                cues: [
-                    "A narrow sharp path cuts through the material.",
-                    "The crack tip is pointed and concentrates stress.",
-                    "Material continuity is broken along a preferred route."
-                ],
-                impact: "Cracks are the most critical defect class for catastrophic failure because they propagate rapidly when stress intensity rises.",
-                examples: ["Fatigue crack", "Thermal crack", "Brittle fracture"],
-                legend: [
-                    ["#374151", "Matrix"],
-                    ["#111827", "Crack path"],
-                    ["#dc2626", "Crack tip"]
-                ],
-                draw: drawCrack
-            },
-            inclusion: {
-                family: "Volume Defect",
-                name: "Inclusion",
-                summary: "An inclusion is a foreign solid particle trapped inside the base material.",
-                mechanism: "Inclusions enter during melting, refining, casting or processing when non-metallic phases or contaminants remain within the solid.",
-                cues: [
-                    "Foreign particles are embedded inside the matrix.",
-                    "The inclusion shape and colour differ from the surrounding material.",
-                    "Interface mismatch causes local stress concentration."
-                ],
-                impact: "Inclusions can reduce toughness and fatigue strength, though controlled inclusions can sometimes improve machinability.",
-                examples: ["Oxides", "Sulfides", "Slag particles"],
-                legend: [
-                    ["#374151", "Matrix"],
-                    ["#7c2d12", "Inclusion"],
-                    ["#f97316", "Interaction zone"]
-                ],
-                draw: drawInclusion
+        const bx = ox, by = Math.min(H - 36, oy + (ROWS - 0.5) * SP + 14);
+        drawArrow(ctx, bx, by, bx+SP, by, '#00d4ff');
+        ctx.fillStyle = '#00d4ff'; ctx.font = '600 10px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign = 'center'; ctx.fillText('Burgers vector b (⊥ to dislocation line)', W/2, by+14);
+        ctx.fillStyle = '#ffc94d'; ctx.font = '700 12px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign = 'left'; ctx.fillText('τ →', ox+(COLS-1)*SP+16, slipY-8);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '400 11px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Edge dislocation (⊥) glides along slip plane under applied shear stress τ', W/2, H-8);
+
+        if (!IS_PAUSED) {
+            coreCol += vel;
+            if (coreCol > COLS - 1.5 || coreCol < 1.5) vel *= -1;
+        }
+        raf = requestAnimationFrame(draw);
+    }
+    draw();
+    return () => cancelAnimationFrame(raf);
+},
+
+screw(canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    let t = 0, raf;
+    const bx = W*0.14, by = H*0.16, bw = W*0.38, bh = H*0.60, sk = 36;
+    const SP = 34;
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = (window.LabTheme ? LabTheme.colors().bg : '#000000'); ctx.fillRect(0, 0, W, H);
+        const maxShift = SP;
+        const shift = (Math.sin(t * 0.018) * 0.5 + 0.5) * maxShift;
+        const midY = by + bh / 2;
+
+        ctx.fillStyle = 'rgba(18,45,85,0.75)';
+        ctx.strokeStyle = 'rgba(74,143,196,0.5)'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(bx, midY); ctx.lineTo(bx+bw, midY);
+        ctx.lineTo(bx+bw+sk, midY-sk*0.5); ctx.lineTo(bx+sk, midY-sk*0.5);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(bx, midY); ctx.lineTo(bx, by+bh);
+        ctx.lineTo(bx+bw, by+bh); ctx.lineTo(bx+bw, midY); ctx.closePath();
+        ctx.fillStyle = 'rgba(12,32,65,0.75)'; ctx.fill(); ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(bx+bw, midY); ctx.lineTo(bx+bw+sk, midY-sk*0.5);
+        ctx.lineTo(bx+bw+sk, by+bh-sk*0.5); ctx.lineTo(bx+bw, by+bh); ctx.closePath();
+        ctx.fillStyle = 'rgba(8,24,50,0.7)'; ctx.fill(); ctx.stroke();
+
+        const lr = 3, lc = 4;
+        for (let r = 0; r < lr; r++) for (let c = 0; c < lc; c++) {
+            const ax = bx + 20 + c * SP, ay = midY + 22 + r * SP;
+            if (ay > by+bh-8 || ax > bx+bw-8) continue;
+            ctx.beginPath(); ctx.arc(ax, ay, 7.5, 0, Math.PI*2);
+            ctx.fillStyle = '#4a8fc4'; ctx.fill();
+            ctx.strokeStyle='rgba(0,0,0,0.45)'; ctx.lineWidth=1; ctx.stroke();
+        }
+
+        const ux = bx + shift;
+        ctx.fillStyle = 'rgba(25,58,110,0.75)';
+        ctx.strokeStyle = 'rgba(74,143,196,0.5)'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(ux, by); ctx.lineTo(ux+bw, by);
+        ctx.lineTo(ux+bw, midY); ctx.lineTo(ux, midY); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(ux, by); ctx.lineTo(ux+sk, by-sk*0.5);
+        ctx.lineTo(ux+bw+sk, by-sk*0.5); ctx.lineTo(ux+bw, by); ctx.closePath();
+        ctx.fillStyle = 'rgba(30,68,125,0.7)'; ctx.fill(); ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(ux+bw, by); ctx.lineTo(ux+bw+sk, by-sk*0.5);
+        ctx.lineTo(ux+bw+sk, midY-sk*0.5); ctx.lineTo(ux+bw, midY); ctx.closePath();
+        ctx.fillStyle = 'rgba(15,40,80,0.7)'; ctx.fill(); ctx.stroke();
+
+        for (let r = 0; r < lr; r++) for (let c = 0; c < lc; c++) {
+            const ax = ux + 20 + c * SP, ay = by + 22 + r * SP;
+            if (ay > midY - 8 || ax > ux+bw-8) continue;
+            ctx.beginPath(); ctx.arc(ax, ay, 7.5, 0, Math.PI*2);
+            ctx.fillStyle = r > 0 ? '#b97aff' : '#4a8fc4'; ctx.fill();
+            ctx.strokeStyle='rgba(0,0,0,0.45)'; ctx.lineWidth=1; ctx.stroke();
+        }
+
+        ctx.beginPath(); ctx.moveTo(ux, by); ctx.lineTo(bx, midY);
+        ctx.strokeStyle = '#b97aff'; ctx.lineWidth = 2.5; ctx.stroke();
+        const dlx=(ux+bx)/2, dly=(by+midY)/2;
+        ctx.beginPath(); ctx.arc(dlx, dly, 5, 0, Math.PI*2);
+        ctx.fillStyle='#b97aff'; ctx.shadowColor='#b97aff'; ctx.shadowBlur=14; ctx.fill();
+        ctx.shadowBlur=0;
+
+        const shiftLabelY = by + bh + 18;
+        drawArrow(ctx, bx+20, shiftLabelY, bx+20+shift, shiftLabelY, '#ffc94d');
+        ctx.fillStyle = '#ffc94d'; ctx.font = '600 10px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign = 'center'; ctx.fillText(`shear b = ${(shift/SP).toFixed(2)}a`, bx+20+shift/2, shiftLabelY+16);
+
+        const bvX = bx+bw+sk+22, bvY1 = by+20, bvY2 = midY-20;
+        drawArrow(ctx, bvX, bvY1, bvX, bvY2, '#00d4ff');
+        ctx.fillStyle='#00d4ff'; ctx.font='600 10px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='left'; ctx.fillText('b ∥ line', bvX+8, (bvY1+bvY2)/2+4);
+
+        ctx.fillStyle='#cbd5e1'; ctx.font='400 11px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='center';
+        ctx.fillText('Screw dislocation: upper block shears parallel to dislocation line; Burgers vector b ∥ line', W/2, H-10);
+
+        if (!IS_PAUSED) t++;
+        raf = requestAnimationFrame(draw);
+    }
+    draw();
+    return () => cancelAnimationFrame(raf);
+},
+
+mixed(canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    let t = 0, raf;
+    const cx = W/2, cy = H/2 - 10;
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = (window.LabTheme ? LabTheme.colors().bg : '#000000'); ctx.fillRect(0, 0, W, H);
+        for (let x=40;x<W-20;x+=44) { ctx.beginPath(); ctx.moveTo(x,40); ctx.lineTo(x,H-40); ctx.strokeStyle='rgba(74,143,196,0.07)'; ctx.lineWidth=1; ctx.stroke(); }
+        for (let y=40;y<H-40;y+=44) { ctx.beginPath(); ctx.moveTo(40,y); ctx.lineTo(W-20,y); ctx.strokeStyle='rgba(74,143,196,0.07)'; ctx.lineWidth=1; ctx.stroke(); }
+
+        const baseRx = Math.min(130, W*0.24), baseRy = Math.min(66, H*0.18);
+        const pulse = Math.sin(t * 0.015) * 0.18;
+        const rx = baseRx * (1 + pulse), ry = baseRy * (1 + pulse);
+
+        ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(185,122,255,${0.05 + Math.abs(pulse)*0.08})`; ctx.fill();
+
+        const N = 360;
+        for (let i = 0; i < N; i++) {
+            const a1 = (i/N) * Math.PI*2, a2 = ((i+1)/N) * Math.PI*2;
+            const x1 = cx + rx*Math.cos(a1), y1 = cy + ry*Math.sin(a1);
+            const x2 = cx + rx*Math.cos(a2), y2 = cy + ry*Math.sin(a2);
+            const tang = Math.atan2(ry*Math.cos(a1), -rx*Math.sin(a1));
+            const edgeness = Math.abs(Math.sin(tang));
+            let color;
+            if (edgeness > 0.82)      color = '#ffc94d';
+            else if (edgeness < 0.28) color = '#00d4ff';
+            else                       color = '#b97aff';
+            ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+            ctx.strokeStyle = color; ctx.lineWidth = 3.5; ctx.stroke();
+        }
+
+        ctx.font = '700 11px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffc94d'; ctx.fillText('EDGE (b ⊥ line)', cx, cy - ry - 14);
+        ctx.fillStyle = '#ffc94d'; ctx.fillText('EDGE (b ⊥ line)', cx, cy + ry + 22);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#00d4ff'; ctx.fillText('SCREW', cx - rx - 10, cy);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#00d4ff'; ctx.fillText('SCREW', cx + rx + 10, cy);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#b97aff'; ctx.font = '600 10px JetBrains Mono, Consolas, monospace';
+        ctx.fillText('MIXED', cx + rx*0.72, cy - ry*0.72 - 10);
+
+        ctx.fillStyle = 'rgba(200,200,255,0.35)'; ctx.font = '400 11px JetBrains Mono, Consolas, monospace';
+        ctx.fillText('slipped region', cx, cy);
+
+        drawArrow(ctx, cx-28, cy+ry+42, cx+44, cy+ry+42, '#00d4ff');
+        ctx.fillStyle='#00d4ff'; ctx.font='700 12px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='left'; ctx.fillText('b', cx+50, cy+ry+46);
+
+        ctx.fillStyle='#cbd5e1'; ctx.font='400 11px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='center';
+        ctx.fillText('Dislocation loop expands under stress — edge (top/bottom), screw (sides), mixed (corners)', W/2, H-10);
+
+        if (!IS_PAUSED) t++;
+        raf = requestAnimationFrame(draw);
+    }
+    draw();
+    return () => cancelAnimationFrame(raf);
+},
+
+grain(canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    let t = 0, raf;
+    const SP = Math.min(44, Math.floor((W - 60) / 15));
+    const ROWS = 8, COLS = 15;
+    const ox = (W - (COLS-1)*SP)/2, oy = (H - (ROWS-1)*SP)/2;
+    const BND_COL = 6.5, SLIP_ROW = 4;
+    const discs = [
+        { x: 0.5, speed: 0.025, blocked: false, delay: 0 },
+        { x: 0.5, speed: 0.022, blocked: false, delay: 80 },
+        { x: 0.5, speed: 0.020, blocked: false, delay: 160 },
+    ];
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = (window.LabTheme ? LabTheme.colors().bg : '#000000'); ctx.fillRect(0, 0, W, H);
+
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                const isLeft = c < BND_COL, isRight = c > BND_COL;
+                let x = ox + c * SP, y = oy + r * SP;
+                if (isRight) y += (r - ROWS/2) * (c - BND_COL) * 0.022 * SP;
+                let color, r2;
+                if (Math.abs(c - BND_COL) < 0.6) {
+                    x += Math.sin(r * 2.3 + 0.7) * 5;
+                    y += Math.cos(c * 1.9 + 0.3) * 4;
+                    color = '#ffc94d'; r2 = 9.5;
+                } else if (isLeft) { color = '#93c5fd'; r2 = 10.5; }
+                else               { color = '#86efac'; r2 = 10.5; }
+                ctx.beginPath(); ctx.arc(x, y, r2, 0, Math.PI*2);
+                ctx.fillStyle = color; ctx.fill();
+                ctx.strokeStyle='rgba(0,0,0,0.4)'; ctx.lineWidth=1.2; ctx.stroke();
             }
-        };
+        }
 
-        let activeDefect = "vacancy";
+        const bndX = ox + BND_COL * SP;
+        ctx.setLineDash([7,4]);
+        ctx.beginPath(); ctx.moveTo(bndX, oy-20); ctx.lineTo(bndX, oy+(ROWS-1)*SP+20);
+        ctx.strokeStyle = '#ffc94d'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.setLineDash([]);
 
-        function makeAtoms(rows, cols, dx, dy, offsetX, offsetY, color, radius) {
-            let html = "";
-            for (let row = 0; row < rows; row += 1) {
-                for (let col = 0; col < cols; col += 1) {
-                    const x = offsetX + col * dx;
-                    const y = offsetY + row * dy;
-                    html += "<circle cx=\"" + x + "\" cy=\"" + y + "\" r=\"" + radius + "\" fill=\"" + color + "\" />";
+        const slipY = oy + (SLIP_ROW - 0.5) * SP;
+        ctx.setLineDash([8,4]);
+        ctx.beginPath(); ctx.moveTo(ox-12, slipY); ctx.lineTo(bndX+12, slipY);
+        ctx.strokeStyle='rgba(255,201,77,0.4)'; ctx.lineWidth=1.2; ctx.stroke();
+        ctx.setLineDash([]);
+
+        discs.forEach(d => {
+            if (t < d.delay) return;
+            if (!IS_PAUSED && !d.blocked) {
+                d.x += d.speed;
+                if (d.x >= BND_COL - 0.5) { d.x = BND_COL - 0.5; d.blocked = true; }
+            }
+            const dx2 = ox + d.x * SP;
+            ctx.fillStyle = '#ff4d6d'; ctx.shadowColor='#ff4d6d'; ctx.shadowBlur = d.blocked?14:8;
+            ctx.font = 'bold 20px serif'; ctx.textAlign='center';
+            ctx.fillText('⊥', dx2, slipY - 2);
+            ctx.shadowBlur=0;
+        });
+
+        const piled = discs.filter(d=>d.blocked && t>=d.delay).length;
+        if (piled > 0) {
+            ctx.fillStyle='rgba(255,77,109,0.75)'; ctx.font='600 10px JetBrains Mono, Consolas, monospace';
+            ctx.textAlign='center';
+            ctx.fillText('dislocation pile-up → stress concentration', bndX - 90, slipY - 26);
+        }
+
+        ctx.fillStyle='#93c5fd'; ctx.font='700 11px JetBrains Mono, Consolas, monospace'; ctx.textAlign='center';
+        ctx.fillText('GRAIN A', ox + (BND_COL/2)*SP, oy-26);
+        ctx.fillStyle='#86efac';
+        ctx.fillText('GRAIN B', ox + ((BND_COL + COLS-1)/2)*SP, oy-26);
+        ctx.fillStyle='#ffc94d';
+        ctx.fillText('grain boundary', bndX, oy-12);
+
+        ctx.fillStyle='#cbd5e1'; ctx.font='400 10px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='center'; ctx.fillText('Hall-Petch: σy ∝ d⁻¹/²  (finer grain = stronger; dislocations pile up at boundary)', W/2, H-10);
+
+        if (!IS_PAUSED) {
+            t++;
+            if (t % 340 === 0) {
+                discs.forEach((d,i) => { d.x = 0.5; d.blocked = false; d.delay = i*80; });
+            }
+        }
+        raf = requestAnimationFrame(draw);
+    }
+    draw();
+    return () => cancelAnimationFrame(raf);
+},
+
+twin(canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    let t = 0, raf;
+    const SP = Math.min(50, Math.floor((W - 60) / 13));
+    const ROWS = 7, COLS = 13;
+    const ox = (W - (COLS-1)*SP)/2, oy = (H - (ROWS-1)*SP)/2 + 4;
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = (window.LabTheme ? LabTheme.colors().bg : '#000000'); ctx.fillRect(0, 0, W, H);
+        const twinProg = (Math.sin(t * 0.012) * 0.5 + 0.5);
+        const twinCol = 1.5 + twinProg * (COLS - 3.5);
+
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                const isTwinned = c < twinCol;
+                const xOff = isTwinned ? (r%2)*SP*0.28 : -(r%2)*SP*0.28;
+                const x = ox + c*SP + xOff, y = oy + r*SP;
+                ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI*2);
+                ctx.fillStyle = isTwinned ? '#86efac' : '#93c5fd'; ctx.fill();
+                ctx.strokeStyle='rgba(0,0,0,0.4)'; ctx.lineWidth=1.2; ctx.stroke();
+            }
+        }
+        const tbX = ox + twinCol * SP;
+        ctx.beginPath(); ctx.moveTo(tbX, oy-22); ctx.lineTo(tbX, oy+(ROWS-1)*SP+22);
+        ctx.strokeStyle = '#ffc94d'; ctx.lineWidth = 2.5; ctx.stroke();
+
+        const arY = oy + (ROWS-1)/2*SP;
+        if (tbX > ox+60) drawArrow(ctx, tbX-16, arY, tbX-70, arY, '#86efac');
+        if (tbX < ox+(COLS-2)*SP) drawArrow(ctx, tbX+16, arY, tbX+70, arY, '#93c5fd');
+
+        ctx.fillStyle='#ffc94d'; ctx.font='600 10px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='center'; ctx.fillText('twin boundary', tbX, oy-28);
+        ctx.fillStyle='#cbd5e1'; ctx.font='400 10px JetBrains Mono, Consolas, monospace';
+        ctx.fillText('Boundary energy: 0.01–0.1 J/m² — mirror symmetry across twin plane', W/2, H-10);
+
+        if (!IS_PAUSED) t++;
+        raf = requestAnimationFrame(draw);
+    }
+    draw();
+    return () => cancelAnimationFrame(raf);
+},
+
+void(canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    let t = 0, raf;
+    const SP = Math.min(46, Math.floor((W - 60) / 11));
+    const ROWS = 9, COLS = 11;
+    const ox = (W-(COLS-1)*SP)/2, oy = (H-(ROWS-1)*SP)/2+4;
+    const vcx = COLS/2 - 0.5, vcy = ROWS/2 - 0.5;
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = (window.LabTheme ? LabTheme.colors().bg : '#000000'); ctx.fillRect(0, 0, W, H);
+        const phase = (t % 360) / 360;
+        const vr = 0.5 + 2.2 * Math.min(1, phase * 2.5);
+
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                const d = Math.sqrt((c-vcx)**2 + (r-vcy)**2);
+                if (d < vr) continue;
+                const x = ox+c*SP, y = oy+r*SP;
+                let dx=0, dy=0;
+                const strainR = vr + 2.5;
+                if (d < strainR) {
+                    const ang = Math.atan2(r-vcy, c-vcx);
+                    const s = (strainR-d)/strainR * 4;
+                    dx = Math.cos(ang)*s; dy = Math.sin(ang)*s;
                 }
+                ctx.beginPath(); ctx.arc(x+dx, y+dy, 11, 0, Math.PI*2);
+                ctx.fillStyle = '#4a8fc4'; ctx.fill();
+                ctx.strokeStyle='rgba(0,0,0,0.4)'; ctx.lineWidth=1.2; ctx.stroke();
             }
-            return html;
+        }
+        const pvx = ox+vcx*SP, pvy = oy+vcy*SP, pvr = vr*SP*0.9;
+        if (pvr > 2) {
+            ctx.beginPath(); ctx.arc(pvx, pvy, pvr, 0, Math.PI*2);
+            ctx.fillStyle = 'rgba(3,8,20,0.96)'; ctx.fill();
+            ctx.strokeStyle = 'rgba(30,64,128,0.8)'; ctx.lineWidth=1.5;
+            ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+        }
+        ctx.fillStyle='rgba(100,140,200,0.75)'; ctx.font='700 13px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='center'; ctx.fillText('VOID', pvx, pvy - 4);
+        ctx.fillStyle='rgba(90,130,180,0.65)'; ctx.font='400 10px JetBrains Mono, Consolas, monospace';
+        ctx.fillText('(vacancy cluster)', pvx, pvy+12);
+
+        const swellPct = (vr/2.7*100).toFixed(0);
+        ctx.fillStyle='rgba(57,232,122,0.7)'; ctx.font='600 10px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='right'; ctx.fillText(`swelling: ~${swellPct}%`, W-24, H-26);
+        ctx.fillStyle='#cbd5e1'; ctx.font='400 11px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='center';
+        ctx.fillText('Void grows as vacancies cluster — radiation damage causes material swelling', W/2, H-10);
+
+        if (!IS_PAUSED) t++;
+        raf = requestAnimationFrame(draw);
+    }
+    draw();
+    return () => cancelAnimationFrame(raf);
+},
+
+porosity(canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    let t = 0, raf;
+    const pores = [
+        { x: W*0.35, y: H*0.42, maxR: 44, phase: 0, open: false },
+        { x: W*0.62, y: H*0.56, maxR: 28, phase: 40, open: false },
+        { x: W*0.25, y: H*0.62, maxR: 20, phase: 70, open: false },
+        { x: W*0.68, y: H*0.30, maxR: 36, phase: 20, open: true },
+        { x: W*0.50, y: H*0.70, maxR: 16, phase: 100, open: false },
+    ];
+
+    function currentR(p) {
+        const localT = Math.max(0, (t % 360) - p.phase);
+        return Math.min(p.maxR, localT * 0.22);
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = (window.LabTheme ? LabTheme.colors().bg : '#000000'); ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(18,42,78,0.55)';
+        ctx.strokeStyle = 'rgba(74,143,196,0.25)'; ctx.lineWidth = 1.5;
+        roundRect(ctx, 60, 52, W-120, H-110, 6);
+        ctx.fill(); ctx.stroke();
+
+        const GSP = 26;
+        for (let x = 80; x < W-56; x += GSP) {
+            for (let y = 68; y < H-64; y += GSP) {
+                let inside = false;
+                pores.forEach(p => { if (Math.sqrt((x-p.x)**2+(y-p.y)**2) < currentR(p)+4) inside=true; });
+                if (inside) continue;
+                const jx = Math.sin(x * 0.13 + y * 0.07) * 1.2;
+                const jy = Math.cos(x * 0.09 - y * 0.11) * 1.2;
+                ctx.beginPath(); ctx.arc(x + jx, y + jy, 6, 0, Math.PI*2);
+                ctx.fillStyle = '#4a8fc4'; ctx.globalAlpha=0.55; ctx.fill(); ctx.globalAlpha=1;
+            }
         }
 
-        function latticeGrid(rows, cols, skipSet, overrides) {
-            let html = "";
-            for (let row = 0; row < rows; row += 1) {
-                for (let col = 0; col < cols; col += 1) {
-                    const key = row + "-" + col;
-                    if (skipSet && skipSet.has(key)) continue;
-                    const x = 94 + col * 78;
-                    const y = 78 + row * 62;
-                    const node = overrides && overrides[key] ? overrides[key] : {};
-                    const fill = node.fill || "#374151";
-                    const radius = node.r || 16;
-                    html += "<circle cx=\"" + x + "\" cy=\"" + y + "\" r=\"" + radius + "\" fill=\"" + fill + "\" />";
+        pores.forEach(p => {
+            const r = currentR(p);
+            if (r < 1) return;
+            if (p.open) {
+                ctx.beginPath(); ctx.moveTo(p.x - r*0.6, 52); ctx.lineTo(p.x - r*0.6, p.y);
+                ctx.lineTo(p.x + r*0.6, p.y); ctx.lineTo(p.x + r*0.6, 52);
+                ctx.fillStyle='rgba(3,8,20,0.95)'; ctx.fill();
+                ctx.strokeStyle='#ffc94d'; ctx.lineWidth=1.5; ctx.stroke();
+            }
+            ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r*0.8, 0, 0, Math.PI*2);
+            ctx.fillStyle='rgba(3,8,20,0.95)'; ctx.fill();
+            ctx.strokeStyle = p.open ? '#ffc94d' : '#1e5080';
+            ctx.setLineDash(p.open ? [] : [4,3]);
+            ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+            if (r > 14) {
+                ctx.fillStyle = p.open ? '#ffc94d' : 'rgba(96,165,250,0.85)';
+                ctx.font = '600 9px JetBrains Mono, Consolas, monospace'; ctx.textAlign='center';
+                ctx.fillText(p.open ? 'open pore' : 'closed pore', p.x, p.y + r*0.8 + 14);
+            }
+        });
+
+        ctx.fillStyle='#cbd5e1'; ctx.font='400 11px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='center';
+        ctx.fillText('Porosity nucleates at gas bubbles/inclusions — reduces density, stiffness, fatigue life', W/2, H-10);
+
+        if (!IS_PAUSED) t++;
+        raf = requestAnimationFrame(draw);
+    }
+    draw();
+    return () => cancelAnimationFrame(raf);
+},
+
+crack(canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    let t = 0, raf;
+    const SP=Math.min(46, Math.floor((W - 80) / 12)), ROWS=8, COLS=12;
+    const ox=(W-(COLS-1)*SP)/2, oy=(H-(ROWS-1)*SP)/2+8;
+    const CRACK_ROW=3;
+    let crackLen = 0.8;
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = (window.LabTheme ? LabTheme.colors().bg : '#000000'); ctx.fillRect(0,0,W,H);
+
+        const stress = Math.sin(t * 0.025);
+        const opening = Math.max(0, stress) * 10;
+        if (!IS_PAUSED) {
+            crackLen += Math.max(0, stress * 0.008);
+            if (crackLen > COLS - 1.8) crackLen = 0.8;
+        }
+
+        for (let r=0;r<ROWS;r++) {
+            for (let c=0;c<COLS;c++) {
+                let x=ox+c*SP, y=oy+r*SP;
+                if (c <= crackLen) {
+                    const amt = opening * (crackLen - c) / crackLen * 0.7;
+                    if (r===CRACK_ROW) y -= amt;
+                    if (r===CRACK_ROW+1) y += amt;
                 }
+                const td = Math.sqrt((c-crackLen)**2 + (r-CRACK_ROW-0.5)**2);
+                if (td < 2.5) { x += (c-crackLen)/(td+0.5)*4*Math.max(0,stress); y += (r-CRACK_ROW-0.5)/(td+0.5)*3*Math.max(0,stress); }
+                const isTip=(Math.abs(c-Math.round(crackLen))<0.6&&(r===CRACK_ROW||r===CRACK_ROW+1));
+                ctx.beginPath(); ctx.arc(x,y,isTip?12:9.5,0,Math.PI*2);
+                if(isTip){ctx.fillStyle='#ff4d6d';ctx.shadowColor='#ff4d6d';ctx.shadowBlur=10+opening;}
+                else ctx.fillStyle='#4a8fc4';
+                ctx.fill(); ctx.shadowBlur=0;
+                ctx.strokeStyle='rgba(0,0,0,0.4)'; ctx.lineWidth=1.2; ctx.stroke();
             }
-            return html;
         }
 
-        function svgFrame(content, extras) {
-            return "<svg viewBox=\"0 0 720 500\" role=\"img\" aria-label=\"Crystal defect visualization\">" +
-                "<rect x=\"0\" y=\"0\" width=\"720\" height=\"500\" fill=\"transparent\" />" +
-                (extras || "") +
-                content +
-                "</svg>";
+        const cy1=oy+CRACK_ROW*SP, cy2=oy+(CRACK_ROW+1)*SP;
+        const tipX=ox+crackLen*SP, midY=(cy1+cy2)/2;
+        ctx.beginPath();
+        ctx.moveTo(ox-20, midY);
+        ctx.lineTo(ox, cy1-opening); ctx.lineTo(tipX, midY);
+        ctx.lineTo(ox, cy2+opening); ctx.closePath();
+        ctx.fillStyle='rgba(3,8,20,0.97)'; ctx.fill();
+        ctx.strokeStyle='#1a2a44'; ctx.lineWidth=1.5; ctx.stroke();
+
+        const arrLen = 26 + opening * 2;
+        drawArrow(ctx, tipX+4, midY-8, tipX+arrLen, midY-arrLen*0.5, '#ff4d6d');
+        drawArrow(ctx, tipX+4, midY+8, tipX+arrLen, midY+arrLen*0.5, '#ff4d6d');
+        ctx.fillStyle='#ff4d6d'; ctx.font='600 10px JetBrains Mono, Consolas, monospace'; ctx.textAlign='left';
+        ctx.fillText('K_I = σ√(πa)', tipX+arrLen+6, midY);
+
+        ctx.fillStyle='#ffc94d'; ctx.font='700 12px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='right'; ctx.fillText(`σ = ${stress.toFixed(2)}σ_max`, W-20, Math.max(24, oy-18));
+        ctx.fillStyle='#cbd5e1'; ctx.font='400 10px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='left'; ctx.fillText(`crack length a = ${(crackLen*0.22).toFixed(2)} mm`, 24, H-10);
+
+        if (!IS_PAUSED) t++;
+        raf = requestAnimationFrame(draw);
+    }
+    draw();
+    return () => cancelAnimationFrame(raf);
+},
+
+inclusion(canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    let t = 0, raf;
+    const SP=Math.min(44, Math.floor((W - 60) / 11)), ROWS=9, COLS=11;
+    const ox=(W-(COLS-1)*SP)/2, oy=(H-(ROWS-1)*SP)/2+4;
+    const ICX=ox+5*SP, ICY=oy+4*SP, ICR=Math.min(50, SP*1.15);
+    const crackAngle = -0.3;
+
+    function draw() {
+        ctx.clearRect(0,0,W,H);
+        ctx.fillStyle = (window.LabTheme ? LabTheme.colors().bg : '#000000'); ctx.fillRect(0,0,W,H);
+        const stress=Math.sin(t*0.02);
+        const strainPulse=Math.abs(stress);
+
+        for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+            const x=ox+c*SP, y=oy+r*SP;
+            const d=Math.sqrt((x-ICX)**2+(y-ICY)**2);
+            if(d<ICR-2) continue;
+            let dx=0,dy=0;
+            const sz=ICR+45;
+            if(d<sz){const ang=Math.atan2(y-ICY,x-ICX);const s=(sz-d)/sz*4*strainPulse;dx=Math.cos(ang)*s;dy=Math.sin(ang)*s;}
+            ctx.beginPath(); ctx.arc(x+dx,y+dy,10.5,0,Math.PI*2);
+            const strain=(d<ICR+45)?(ICR+45-d)/(ICR+45)*strainPulse:0;
+            ctx.fillStyle=`rgb(${Math.round(74+strain*100)},${Math.round(143-strain*60)},${Math.round(196-strain*60)})`;
+            ctx.fill();
+            ctx.strokeStyle='rgba(0,0,0,0.4)'; ctx.lineWidth=1.2; ctx.stroke();
         }
 
-        function drawVacancy() {
-            const skip = new Set(["3-4"]);
-            const distort = "<circle cx=\"406\" cy=\"264\" r=\"24\" fill=\"none\" stroke=\"#b45309\" stroke-width=\"4\" stroke-dasharray=\"8 8\" />" +
-                "<line x1=\"330\" y1=\"260\" x2=\"378\" y2=\"262\" stroke=\"#f97316\" stroke-width=\"4\" stroke-linecap=\"round\" />" +
-                "<line x1=\"482\" y1=\"260\" x2=\"434\" y2=\"262\" stroke=\"#f97316\" stroke-width=\"4\" stroke-linecap=\"round\" />" +
-                "<line x1=\"408\" y1=\"196\" x2=\"408\" y2=\"232\" stroke=\"#f97316\" stroke-width=\"4\" stroke-linecap=\"round\" />" +
-                "<line x1=\"408\" y1=\"332\" x2=\"408\" y2=\"296\" stroke=\"#f97316\" stroke-width=\"4\" stroke-linecap=\"round\" />";
-            return svgFrame(latticeGrid(6, 7, skip), distort);
+        for(const sr of [ICR+18, ICR+35, ICR+52]) {
+            ctx.beginPath(); ctx.arc(ICX,ICY,sr,0,Math.PI*2);
+            ctx.strokeStyle=`rgba(255,201,77,${0.08+strainPulse*0.18})`; ctx.lineWidth=1.5;
+            ctx.setLineDash([4,4]); ctx.stroke(); ctx.setLineDash([]);
         }
 
-        function drawSubstitutional() {
-            const overrides = {
-                "2-3": { fill: "#2563eb", r: 22 },
-                "2-2": { fill: "#4b5563" },
-                "2-4": { fill: "#4b5563" }
-            };
-            const halo = "<circle cx=\"328\" cy=\"202\" r=\"50\" fill=\"rgba(249,115,22,0.14)\" stroke=\"#f97316\" stroke-width=\"3\" />" +
-                "<circle cx=\"328\" cy=\"202\" r=\"22\" fill=\"#2563eb\" />";
-            return svgFrame(latticeGrid(6, 7, null, overrides), halo);
+        ctx.beginPath(); ctx.arc(ICX,ICY,ICR,0,Math.PI*2);
+        const grd=ctx.createRadialGradient(ICX-15,ICY-15,8,ICX,ICY,ICR);
+        grd.addColorStop(0,'rgba(200,130,20,0.9)');
+        grd.addColorStop(1,'rgba(120,75,10,0.85)');
+        ctx.fillStyle=grd; ctx.fill();
+        ctx.strokeStyle='#ffc94d'; ctx.lineWidth=2; ctx.stroke();
+        ctx.fillStyle='#ffc94d'; ctx.font='700 11px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='center'; ctx.fillText('INCLUSION', ICX, ICY-4);
+        ctx.fillStyle='#e69d24'; ctx.font='400 10px JetBrains Mono, Consolas, monospace';
+        ctx.fillText('second phase', ICX, ICY+11);
+
+        if (strainPulse > 0.55) {
+            const crackStart = {x: ICX + ICR*Math.cos(crackAngle), y: ICY + ICR*Math.sin(crackAngle)};
+            const crackEnd = {x: crackStart.x + (strainPulse-0.55)*90*Math.cos(crackAngle), y: crackStart.y + (strainPulse-0.55)*90*Math.sin(crackAngle)};
+            ctx.beginPath(); ctx.moveTo(crackStart.x, crackStart.y); ctx.lineTo(crackEnd.x, crackEnd.y);
+            ctx.strokeStyle='#ff4d6d'; ctx.lineWidth=2.5;
+            ctx.shadowColor='#ff4d6d'; ctx.shadowBlur=8; ctx.stroke(); ctx.shadowBlur=0;
+            ctx.fillStyle='#ff4d6d'; ctx.font='600 10px JetBrains Mono, Consolas, monospace';
+            ctx.textAlign='left'; ctx.fillText('crack nucleates', crackEnd.x+8, crackEnd.y+4);
         }
 
-        function drawInterstitial() {
-            const arrows = "<circle cx=\"367\" cy=\"233\" r=\"12\" fill=\"#16a34a\" />" +
-                "<circle cx=\"328\" cy=\"202\" r=\"18\" fill=\"#374151\" />" +
-                "<circle cx=\"406\" cy=\"202\" r=\"18\" fill=\"#374151\" />" +
-                "<circle cx=\"328\" cy=\"264\" r=\"18\" fill=\"#374151\" />" +
-                "<circle cx=\"406\" cy=\"264\" r=\"18\" fill=\"#374151\" />" +
-                "<path d=\"M347 216 L356 224\" stroke=\"#f97316\" stroke-width=\"4\" stroke-linecap=\"round\" />" +
-                "<path d=\"M387 216 L378 224\" stroke=\"#f97316\" stroke-width=\"4\" stroke-linecap=\"round\" />" +
-                "<path d=\"M347 250 L356 242\" stroke=\"#f97316\" stroke-width=\"4\" stroke-linecap=\"round\" />" +
-                "<path d=\"M387 250 L378 242\" stroke=\"#f97316\" stroke-width=\"4\" stroke-linecap=\"round\" />";
-            return svgFrame(latticeGrid(6, 7), arrows);
+        ctx.fillStyle='#cbd5e1'; ctx.font='400 11px JetBrains Mono, Consolas, monospace';
+        ctx.textAlign='center';
+        ctx.fillText('Inclusion: cyclic stress drives misfit strain field — cracks nucleate at interface under tension', W/2, H-10);
+
+        if (!IS_PAUSED) t++;
+        raf = requestAnimationFrame(draw);
+    }
+    draw();
+    return () => cancelAnimationFrame(raf);
+},
+};
+
+function drawArrow(ctx, x1, y1, x2, y2, color) {
+    const angle = Math.atan2(y2-y1, x2-x1);
+    const len = Math.sqrt((x2-x1)**2+(y2-y1)**2);
+    if(len < 4) return;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - 8*Math.cos(angle-0.4), y2 - 8*Math.sin(angle-0.4));
+    ctx.lineTo(x2 - 8*Math.cos(angle+0.4), y2 - 8*Math.sin(angle+0.4));
+    ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+}
+function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+    ctx.closePath();
+}
+
+const ANIMATED_IDS = new Set(['edge','screw','mixed','grain','twin','void','porosity','crack','inclusion']);
+
+class App {
+    constructor(){
+        this.current='vacancy';
+        this.svg=document.getElementById('svg-canvas');
+        this.cvs=document.getElementById('anim-canvas');
+        this.cancelAnim=null;
+        this.setDefect('vacancy');
+    }
+    togglePause(){
+        IS_PAUSED = !IS_PAUSED;
+        document.body.classList.toggle('paused', IS_PAUSED);
+        const btn = document.getElementById('pauseBtn');
+        btn.innerHTML = IS_PAUSED ? '<i class="fas fa-play"></i> Resume' : '<i class="fas fa-pause"></i> Pause';
+    }
+    setCategory(cat){
+        document.querySelectorAll('.cat-tab').forEach(e=>e.classList.toggle('active',e.dataset.cat===cat));
+        const first=Object.keys(DB).find(k=>DB[k].cat===cat);
+        if(first) this.setDefect(first);
+    }
+    setDefect(id){
+        this.current=id;
+        const d=DB[id]; if(!d) return;
+        document.querySelectorAll('.tree-item').forEach(e=>e.classList.toggle('active',e.dataset.id===id));
+        document.querySelectorAll('.cat-tab').forEach(e=>e.classList.toggle('active',e.dataset.cat===d.cat));
+        document.getElementById('title-name').textContent=d.title;
+        const tc=document.getElementById('title-cat');
+        tc.textContent=d.titleCat;
+        const catColor={point:null,line:'var(--cyan)',surface:'var(--gold)',volume:'var(--green)'};
+        tc.style.background=catColor[d.cat]||'var(--red)';
+        tc.style.color=(d.cat==='point')?'#fff':'#000';
+        document.getElementById('mode-pill').textContent = ANIMATED_IDS.has(id) ? 'LIVE PHYSICS CANVAS' : 'ANIMATED SVG';
+        document.getElementById('ip-type').textContent=d.sub;
+        document.getElementById('ip-type').style.color=catColor[d.cat]||'var(--red)';
+        document.getElementById('ip-name').textContent=d.name;
+        document.getElementById('ip-sub').textContent=d.subtitle;
+        document.getElementById('ip-desc').innerHTML=d.desc;
+        document.getElementById('ip-stats').innerHTML=d.stats.map(([k,v])=>
+            `<div class="ip-row"><span class="ip-key">${k}</span><span class="ip-val">${v}</span></div>`).join('');
+        document.getElementById('ip-examples').innerHTML=d.examples.map(e=>`<li>${e}</li>`).join('');
+        document.getElementById('legend-bar').innerHTML=d.legend.map(([c,l])=>
+            `<div class="leg-item"><div class="leg-dot" style="background:${c}"></div>${l}</div>`).join('');
+        this.render();
+    }
+    render(){
+        if(this.cancelAnim){ this.cancelAnim(); this.cancelAnim=null; }
+        const isAnim = ANIMATED_IDS.has(this.current);
+        this.svg.style.display  = isAnim ? 'none'  : 'block';
+        this.cvs.style.display  = isAnim ? 'block' : 'none';
+        if(isAnim){
+            const wrap = document.getElementById('canvas-wrap');
+            const W = wrap.clientWidth || 720;
+            const H = 440;
+            this.cvs.width  = W;
+            this.cvs.height = H;
+            this.cancelAnim = ANIM[this.current](this.cvs);
+        } else {
+            const svg=this.svg;
+            while(svg.firstChild) svg.removeChild(svg.firstChild);
+            const W=svg.clientWidth||720, H=440;
+            svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+            const b=DRAW[this.current];
+            if(b) b(svg,W,H);
         }
-
-        function drawFrenkel() {
-            let html = "";
-            for (let row = 0; row < 5; row += 1) {
-                for (let col = 0; col < 6; col += 1) {
-                    const x = 110 + col * 88;
-                    const y = 90 + row * 72;
-                    html += "<circle cx=\"" + x + "\" cy=\"" + y + "\" r=\"18\" fill=\"#d97706\" />";
-                    if (!(row === 2 && col === 2)) {
-                        html += "<circle cx=\"" + (x + 44) + "\" cy=\"" + (y + 36) + "\" r=\"11\" fill=\"#2563eb\" />";
-                    }
-                }
-            }
-            html += "<circle cx=\"374\" cy=\"270\" r=\"18\" fill=\"none\" stroke=\"#b45309\" stroke-width=\"4\" stroke-dasharray=\"7 7\" />";
-            html += "<circle cx=\"430\" cy=\"214\" r=\"11\" fill=\"#2563eb\" stroke=\"#0f172a\" stroke-width=\"2\" />";
-            html += "<line x1=\"374\" y1=\"270\" x2=\"430\" y2=\"214\" stroke=\"#f97316\" stroke-width=\"4\" stroke-linecap=\"round\" marker-end=\"url(#arrow)\" />";
-            const defs = "<defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"#f97316\" /></marker></defs>";
-            return svgFrame(html, defs);
-        }
-
-        function drawSchottky() {
-            let html = "";
-            for (let row = 0; row < 5; row += 1) {
-                for (let col = 0; col < 6; col += 1) {
-                    const x = 110 + col * 88;
-                    const y = 90 + row * 72;
-                    if (!(row === 2 && col === 2)) {
-                        html += "<circle cx=\"" + x + "\" cy=\"" + y + "\" r=\"18\" fill=\"#d97706\" />";
-                    } else {
-                        html += "<circle cx=\"" + x + "\" cy=\"" + y + "\" r=\"22\" fill=\"none\" stroke=\"#b45309\" stroke-width=\"4\" stroke-dasharray=\"7 7\" />";
-                    }
-                    const cx = x + 44;
-                    const cy = y + 36;
-                    if (!(row === 2 && col === 2)) {
-                        html += "<circle cx=\"" + cx + "\" cy=\"" + cy + "\" r=\"11\" fill=\"#2563eb\" />";
-                    } else {
-                        html += "<circle cx=\"" + cx + "\" cy=\"" + cy + "\" r=\"15\" fill=\"none\" stroke=\"#b45309\" stroke-width=\"4\" stroke-dasharray=\"6 6\" />";
-                    }
-                }
-            }
-            return svgFrame(html);
-        }
-
-        function drawEdge() {
-            let html = "";
-            for (let row = 0; row < 6; row += 1) {
-                const y = 70 + row * 62;
-                html += "<line x1=\"80\" y1=\"" + y + "\" x2=\"640\" y2=\"" + y + "\" stroke=\"#9ca3af\" stroke-width=\"3\" />";
-            }
-            for (let col = 0; col < 8; col += 1) {
-                const x = 100 + col * 70;
-                html += "<line x1=\"" + x + "\" y1=\"70\" x2=\"" + x + "\" y2=\"380\" stroke=\"#d1d5db\" stroke-width=\"2\" />";
-            }
-            for (let row = 0; row < 4; row += 1) {
-                const y = 70 + row * 62;
-                html += "<line x1=\"100\" y1=\"" + y + "\" x2=\"360\" y2=\"" + y + "\" stroke=\"#dc2626\" stroke-width=\"6\" stroke-linecap=\"round\" />";
-            }
-            html += "<circle cx=\"360\" cy=\"256\" r=\"16\" fill=\"#2563eb\" />";
-            html += "<path d=\"M380 256 C430 250, 470 236, 520 214\" stroke=\"#f97316\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\" />";
-            html += "<path d=\"M380 270 C430 286, 470 300, 520 322\" stroke=\"#f97316\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\" />";
-            return svgFrame(html);
-        }
-
-        function drawScrew() {
-            let html = "";
-            for (let step = 0; step < 8; step += 1) {
-                const y = 90 + step * 42;
-                html += "<path d=\"M110 " + y + " C220 " + (y - 18) + ", 310 " + (y + 18) + ", 400 " + y + " S560 " + (y - 18) + ", 620 " + y + "\" stroke=\"#374151\" stroke-width=\"3\" fill=\"none\" />";
-            }
-            html += "<path d=\"M360 70 C420 120, 300 170, 360 220 C420 270, 300 320, 360 370\" stroke=\"#7c3aed\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\" />";
-            html += "<line x1=\"360\" y1=\"70\" x2=\"360\" y2=\"390\" stroke=\"#2563eb\" stroke-width=\"4\" stroke-dasharray=\"9 8\" />";
-            return svgFrame(html);
-        }
-
-        function drawMixed() {
-            const edgePart = "<line x1=\"98\" y1=\"128\" x2=\"332\" y2=\"128\" stroke=\"#dc2626\" stroke-width=\"6\" stroke-linecap=\"round\" />" +
-                "<line x1=\"98\" y1=\"190\" x2=\"332\" y2=\"190\" stroke=\"#dc2626\" stroke-width=\"6\" stroke-linecap=\"round\" />" +
-                "<circle cx=\"332\" cy=\"221\" r=\"14\" fill=\"#2563eb\" />";
-            const screwPart = "<path d=\"M388 96 C440 142, 350 188, 408 236 C458 280, 370 324, 428 368\" stroke=\"#7c3aed\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\" />";
-            let base = "";
-            for (let row = 0; row < 6; row += 1) {
-                base += "<line x1=\"80\" y1=\"" + (78 + row * 62) + "\" x2=\"640\" y2=\"" + (78 + row * 62) + "\" stroke=\"#cbd5e1\" stroke-width=\"2\" />";
-            }
-            for (let col = 0; col < 8; col += 1) {
-                base += "<line x1=\"" + (96 + col * 68) + "\" y1=\"74\" x2=\"" + (96 + col * 68) + "\" y2=\"388\" stroke=\"#e5e7eb\" stroke-width=\"2\" />";
-            }
-            return svgFrame(base + edgePart + screwPart);
-        }
-
-        function drawGrain() {
-            let left = "";
-            let right = "";
-            for (let row = 0; row < 6; row += 1) {
-                for (let col = 0; col < 4; col += 1) {
-                    left += "<circle cx=\"" + (96 + col * 76 + (row % 2 ? 18 : 0)) + "\" cy=\"" + (86 + row * 60) + "\" r=\"15\" fill=\"#374151\" />";
-                }
-            }
-            for (let row = 0; row < 6; row += 1) {
-                for (let col = 0; col < 4; col += 1) {
-                    right += "<circle cx=\"" + (406 + col * 62 - row * 6) + "\" cy=\"" + (92 + row * 58) + "\" r=\"15\" fill=\"#0f766e\" />";
-                }
-            }
-            const boundary = "<path d=\"M358 44 C334 128, 388 178, 362 246 C338 314, 386 368, 354 454\" stroke=\"#dc2626\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\" />";
-            return svgFrame(left + right, boundary);
-        }
-
-        function drawTwin() {
-            let html = "";
-            for (let row = 0; row < 6; row += 1) {
-                for (let col = 0; col < 4; col += 1) {
-                    html += "<circle cx=\"" + (108 + col * 74 + (row % 2 ? 16 : 0)) + "\" cy=\"" + (86 + row * 60) + "\" r=\"15\" fill=\"#374151\" />";
-                    html += "<circle cx=\"" + (612 - col * 74 - (row % 2 ? 16 : 0)) + "\" cy=\"" + (86 + row * 60) + "\" r=\"15\" fill=\"#0891b2\" />";
-                }
-            }
-            const plane = "<line x1=\"360\" y1=\"52\" x2=\"360\" y2=\"446\" stroke=\"#dc2626\" stroke-width=\"7\" stroke-dasharray=\"12 10\" />";
-            return svgFrame(html, plane);
-        }
-
-        function drawVoid() {
-            const base = makeAtoms(6, 8, 70, 58, 88, 82, "#374151", 14);
-            const cavity = "<ellipse cx=\"362\" cy=\"248\" rx=\"94\" ry=\"76\" fill=\"#fffaf0\" stroke=\"#b45309\" stroke-width=\"6\" />";
-            return svgFrame(base, cavity);
-        }
-
-        function drawPorosity() {
-            const base = makeAtoms(6, 8, 70, 58, 88, 82, "#374151", 14);
-            const pores = [
-                [196, 170, 20],
-                [278, 224, 16],
-                [352, 162, 24],
-                [438, 242, 14],
-                [510, 194, 18],
-                [582, 278, 16],
-                [274, 320, 22],
-                [454, 338, 20]
-            ].map(function(pore) {
-                return "<circle cx=\"" + pore[0] + "\" cy=\"" + pore[1] + "\" r=\"" + pore[2] + "\" fill=\"#fffaf0\" stroke=\"#b45309\" stroke-width=\"4\" />";
-            }).join("");
-            return svgFrame(base, pores);
-        }
-
-        function drawCrack() {
-            const base = makeAtoms(6, 8, 70, 58, 88, 82, "#374151", 14);
-            const crack = "<path d=\"M90 360 L180 320 L250 336 L318 276 L380 296 L462 222 L552 238 L632 180\" stroke=\"#111827\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" />" +
-                "<circle cx=\"632\" cy=\"180\" r=\"12\" fill=\"#dc2626\" />";
-            return svgFrame(base, crack);
-        }
-
-        function drawInclusion() {
-            const base = makeAtoms(6, 8, 70, 58, 88, 82, "#374151", 14);
-            const foreign = "<ellipse cx=\"356\" cy=\"242\" rx=\"98\" ry=\"58\" fill=\"#7c2d12\" stroke=\"#f97316\" stroke-width=\"5\" />" +
-                "<ellipse cx=\"356\" cy=\"242\" rx=\"124\" ry=\"82\" fill=\"none\" stroke=\"rgba(249,115,22,0.35)\" stroke-width=\"8\" />";
-            return svgFrame(base, foreign);
-        }
-
-        function buildSidebar() {
-            const groupList = document.getElementById("groupList");
-            groupList.innerHTML = DEFECT_GROUPS.map(function(group) {
-                const sections = group.sections.map(function(section) {
-                    const buttons = section.items.map(function(key) {
-                        const defect = DEFECTS[key];
-                        const active = key === activeDefect ? " active" : "";
-                        return "<button class=\"defect-btn" + active + "\" data-defect=\"" + key + "\">" + defect.name + "</button>";
-                    }).join("");
-                    return "<div class=\"subgroup\"><div class=\"subgroup-title\">" + section.title + "</div><div class=\"defect-buttons\">" + buttons + "</div></div>";
-                }).join("");
-                return "<div class=\"group-card\"><h3>" + group.title + "</h3><p>" + group.summary + "</p>" + sections + "</div>";
-            }).join("");
-
-            document.querySelectorAll(".defect-btn").forEach(function(button) {
-                button.addEventListener("click", function() {
-                    activeDefect = button.getAttribute("data-defect");
-                    render();
-                });
-            });
-        }
-
-        function renderLegend(items) {
-            document.getElementById("legend").innerHTML = items.map(function(item) {
-                return "<div class=\"legend-item\"><span class=\"swatch\" style=\"background:" + item[0] + "\"></span>" + item[1] + "</div>";
-            }).join("");
-        }
-
-        function renderList(listId, items) {
-            document.getElementById(listId).innerHTML = items.map(function(item) {
-                return "<li>" + item + "</li>";
-            }).join("");
-        }
-
-        function renderExamples(items) {
-            document.getElementById("exampleChips").innerHTML = items.map(function(item) {
-                return "<span class=\"chip\">" + item + "</span>";
-            }).join("");
-        }
-
-        function render() {
-            buildSidebar();
-            const defect = DEFECTS[activeDefect];
-            document.getElementById("viewerName").textContent = defect.name;
-            document.getElementById("viewerSummary").textContent = defect.summary;
-            document.getElementById("familyBadge").innerHTML = "<i class=\"fas fa-layer-group\"></i> " + defect.family;
-            document.getElementById("mechanismText").textContent = defect.mechanism;
-            document.getElementById("impactText").textContent = defect.impact;
-            document.getElementById("viewerStage").innerHTML = defect.draw();
-            renderLegend(defect.legend);
-            renderList("visualCues", defect.cues);
-            renderExamples(defect.examples);
-        }
-
-        render();
-    </script>
+    }
+}
+const app=new App();
+window.addEventListener('resize',()=> app.render());
+</script>
+<script src="../js/lab-progress.js"></script>
+<script>
+LabProgress.mountExperimentNav(3);
+LabProgress.mountQuiz('quiz-container', 3, [
+    {
+        q: 'Which ionic point defect preserves crystal density because the displaced cation remains inside an interstitial site?',
+        options: ['Schottky defect', 'Frenkel defect', 'Substitutional defect'],
+        answer: 1,
+        explain: 'In a Frenkel defect no ions leave the crystal, so density stays essentially unchanged (unlike Schottky defects).'
+    },
+    {
+        q: 'For an edge dislocation, how is the Burgers vector b oriented relative to the dislocation line?',
+        options: ['Perpendicular (⊥)', 'Parallel (∥)', 'Zero vector'],
+        answer: 0,
+        explain: 'An edge dislocation has b ⊥ dislocation line, whereas a screw dislocation has b ∥ dislocation line.'
+    }
+]);
+</script>
 </body>
 </html>

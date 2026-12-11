@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 8 - Lever Rule Calculator | BVRIT Virtual Lab</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/experiment-shell.css">
+</head>
+<body class="lab-body">
+    <header class="lab-header">
+        <div class="lab-brand">
+            <a href="../index.html" class="lab-logo-link" title="Return to Virtual Lab Homepage"><img src="../bvrit-logo.png" alt="BVRIT Logo"></a>
+            <div>
+                <div class="lab-eyebrow">Unit II · Experiment 8</div>
+                <h1 class="lab-title">Lever Rule Calculator</h1>
+            </div>
+        </div>
+        <div class="exp-nav-actions"></div>
+    </header>
+
+    <main class="lab-shell">
+        <aside class="lab-sidebar">
+            <div class="lab-card">
+                <div class="lab-card-title"><span>Diagram &amp; Tie-Line Inputs</span> <i class="fas fa-balance-scale"></i></div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>System</span></div>
+                    <div class="preset-grid">
+                        <button class="preset-btn active" onclick="sim.setSys('cuni', this)">Cu–Ni (Isomorphous)</button>
+                        <button class="preset-btn" onclick="sim.setSys('pbsn', this)">Pb–Sn (Eutectic)</button>
+                    </div>
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Overall Composition (C₀)</span><span class="ctrl-val" id="val-C0">35 wt%</span></div>
+                    <input type="range" class="lab-range" id="rng-C0" min="0" max="100" step="1" value="35" oninput="sim.update()">
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Temperature (T)</span><span class="ctrl-val" id="val-T">1250 °C</span></div>
+                    <input type="range" class="lab-range" id="rng-T" min="1050" max="1480" step="5" value="1250" oninput="sim.update()">
+                </div>
+                <div class="formula-box" id="step-formula"></div>
+            </div>
+        </aside>
+
+        <section class="lab-main">
+            <div class="overview-banner">
+                <span class="ov-label"><i class="fas fa-bullseye"></i> Experiment Overview &amp; Objective</span>
+                <p>Construct horizontal tie lines across two-phase regions and apply the inverse Lever Rule to compute exact equilibrium phase weight fractions (W_left and W_right) from phase boundary intersections.</p>
+            </div>
+            <div class="metrics-grid" id="metrics-grid"></div>
+
+            <div class="lab-card stage-card">
+                <div class="stage-header">
+                    <div>
+                        <h2>Tie-Line Construction &amp; Mechanical Lever Analogy</h2>
+                        <p>Click inside the two-phase field to place the fulcrum (C₀) and see the inverse lever-arm mass fractions.</p>
+                    </div>
+                </div>
+                <div class="canvas-grid-2">
+                    <div class="canvas-frame"><canvas id="tieCanvas" width="560" height="390" style="cursor:crosshair;"></canvas></div>
+                    <div class="canvas-frame"><canvas id="leverCanvas" width="500" height="390"></canvas></div>
+                </div>
+            </div>
+
+            <div class="theory-grid">
+                <div class="theory-box">
+                    <h4><i class="fas fa-ruler-horizontal"></i> Step-by-Step Tie-Line &amp; Lever Rule</h4>
+                    <ul>
+                        <li><strong>Step 1 (Tie Line):</strong> Draw a horizontal isotherm at temperature T across the two-phase field.</li>
+                        <li><strong>Step 2 (Phase Compositions):</strong> Read intersections C_left and C_right on the phase boundaries.</li>
+                        <li><strong>Step 3 (Inverse Arms):</strong> Weight fraction of the left phase uses the <em>opposite</em> arm: W_left = (C_right − C₀) / (C_right − C_left).</li>
+                    </ul>
+                </div>
+                <div class="theory-box">
+                    <h4><i class="fas fa-check-double"></i> Conservation Check</h4>
+                    <p>Mass fractions always sum to 1 (100%): <strong>W_left + W_right = 1.00</strong>. As C₀ approaches a phase boundary, that phase's mass fraction approaches 100%.</p>
+                </div>
+            </div>
+
+            <div id="quiz-container"></div>
+        </section>
+    </main>
+
+    <script src="../js/lab-progress.js"></script>
+    <script>
+    class LeverSim {
+        constructor() {
+            this.sys = 'cuni';
+            this.tieCvs = document.getElementById('tieCanvas');
+            this.levCvs = document.getElementById('leverCanvas');
+            this.pad = { l: 56, r: 24, t: 30, b: 48 };
+            this.dragging = false;
+            this.bindCanvas();
+            this.update();
+        }
+
+        setSys(s, btn) {
+            this.sys = s;
+            btn.parentElement.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const rngT = document.getElementById('rng-T');
+            if (s === 'cuni') {
+                rngT.min = 1050; rngT.max = 1480; rngT.value = 1250;
+                document.getElementById('rng-C0').value = 35;
+            } else {
+                rngT.min = 50; rngT.max = 350; rngT.value = 200;
+                document.getElementById('rng-C0').value = 40;
+            }
+            this.update();
+        }
+
+        // Cu-Ni model (wt% Ni)
+        cuniLiq(c) { const x = c / 100; return 1085 + 370 * (0.45 * x + 0.55 * Math.pow(x, 0.72)); }
+        cuniSol(c) { const x = c / 100; return 1085 + 370 * (0.3 * x + 0.7 * Math.pow(x, 1.38)); }
+
+        // Inverse lookup on monotone Cu-Ni curves
+        invCurve(fn, T) {
+            let lo = 0, hi = 100;
+            for (let i = 0; i < 24; i++) {
+                const mid = (lo + hi) / 2;
+                if (fn(mid) < T) lo = mid; else hi = mid;
+            }
+            return (lo + hi) / 2;
+        }
+
+        // Pb-Sn model (wt% Sn): TmPb=327, TmSn=232, TE=183, CE=61.9, aMax=18.3, bMin=97.5
+        pbsnState(C, T) {
+            const TE = 183, CE = 61.9, aMax = 18.3, bMin = 97.5;
+            const Tliq = C <= CE ? 327 - (327 - TE) * (C / CE) : 232 - (232 - TE) * ((100 - C) / (100 - CE));
+            const aSolv = Math.max(2, aMax * (T / TE));
+            const bSolv = Math.min(99.5, 100 - (100 - bMin) * (T / TE));
+
+            if (T > Tliq) return { twoPhase: false, label: 'Single Phase: Liquid (L)', p1: 'L', p2: '-', c1: C, c2: C, w1: 1, w2: 0 };
+            if (T >= TE) {
+                if (C <= aMax && T <= 327 - (327 - TE) * (C / aMax)) {
+                    return { twoPhase: false, label: 'Single Phase: α', p1: 'α', p2: '-', c1: C, c2: C, w1: 1, w2: 0 };
+                }
+                if (C >= bMin && T <= 232 - (232 - TE) * ((100 - C) / (100 - bMin))) {
+                    return { twoPhase: false, label: 'Single Phase: β', p1: 'β', p2: '-', c1: C, c2: C, w1: 1, w2: 0 };
+                }
+                if (C < CE) {
+                    const cAlpha = aMax * ((327 - T) / (327 - TE));
+                    const cLiq = CE * ((327 - T) / (327 - TE));
+                    const wA = (cLiq - C) / (cLiq - cAlpha);
+                    return { twoPhase: true, label: 'Two-Phase: α + L', p1: 'α', p2: 'L', c1: cAlpha, c2: cLiq, w1: wA, w2: 1 - wA };
+                } else {
+                    const cLiq = 100 - (100 - CE) * ((232 - T) / (232 - TE));
+                    const cBeta = 100 - (100 - bMin) * ((232 - T) / (232 - TE));
+                    const wL = (cBeta - C) / (cBeta - cLiq);
+                    return { twoPhase: true, label: 'Two-Phase: L + β', p1: 'L', p2: 'β', c1: cLiq, c2: cBeta, w1: wL, w2: 1 - wL };
+                }
+            } else {
+                if (C <= aSolv) return { twoPhase: false, label: 'Single Phase: α', p1: 'α', p2: '-', c1: C, c2: C, w1: 1, w2: 0 };
+                if (C >= bSolv) return { twoPhase: false, label: 'Single Phase: β', p1: 'β', p2: '-', c1: C, c2: C, w1: 1, w2: 0 };
+                const wA = (bSolv - C) / (bSolv - aSolv);
+                return { twoPhase: true, label: 'Two-Phase: α + β', p1: 'α', p2: 'β', c1: aSolv, c2: bSolv, w1: wA, w2: 1 - wA };
+            }
+        }
+
+        bindCanvas() {
+            const pick = (e) => {
+                const rect = this.tieCvs.getBoundingClientRect();
+                const sx = (e.clientX - rect.left) * (this.tieCvs.width / rect.width);
+                const sy = (e.clientY - rect.top) * (this.tieCvs.height / rect.height);
+                const pw = this.tieCvs.width - this.pad.l - this.pad.r;
+                const ph = this.tieCvs.height - this.pad.t - this.pad.b;
+                const rngT = document.getElementById('rng-T');
+                const tMin = parseFloat(rngT.min), tMax = parseFloat(rngT.max);
+                document.getElementById('rng-C0').value = Math.max(0, Math.min(100, Math.round(((sx - this.pad.l) / pw) * 100)));
+                rngT.value = Math.max(tMin, Math.min(tMax, Math.round((tMax - ((sy - this.pad.t) / ph) * (tMax - tMin)) / 5) * 5));
+                this.update();
+            };
+            this.tieCvs.addEventListener('mousedown', e => { this.dragging = true; pick(e); });
+            window.addEventListener('mousemove', e => { if (this.dragging) pick(e); });
+            window.addEventListener('mouseup', () => { this.dragging = false; });
+        }
+
+        update() {
+            const C0 = parseFloat(document.getElementById('rng-C0').value);
+            const T = parseFloat(document.getElementById('rng-T').value);
+            document.getElementById('val-C0').textContent = C0 + ' wt%';
+            document.getElementById('val-T').textContent = T + ' °C';
+
+            let st;
+            if (this.sys === 'cuni') {
+                const Tl = this.cuniLiq(C0), Ts = this.cuniSol(C0);
+                if (T > Tl) st = { twoPhase: false, label: 'Single Phase: Liquid (L)', p1: 'L', p2: '-', c1: C0, c2: C0, w1: 1, w2: 0 };
+                else if (T < Ts) st = { twoPhase: false, label: 'Single Phase: α Solid', p1: 'α', p2: '-', c1: C0, c2: C0, w1: 1, w2: 0 };
+                else {
+                    const cL = this.invCurve(c => this.cuniLiq(c), T);
+                    const cA = this.invCurve(c => this.cuniSol(c), T);
+                    const wL = (cA - C0) / (cA - cL);
+                    st = { twoPhase: true, label: 'Two-Phase: L + α', p1: 'L', p2: 'α', c1: cL, c2: cA, w1: wL, w2: 1 - wL };
+                }
+            } else {
+                st = this.pbsnState(C0, T);
+            }
+
+            if (st.twoPhase) {
+                document.getElementById('step-formula').innerHTML =
+                    `Tie-line @ ${T}°C: C_${st.p1} = ${st.c1.toFixed(1)}%, C_${st.p2} = ${st.c2.toFixed(1)}%<br>` +
+                    `W_${st.p1} = (${st.c2.toFixed(1)} − ${C0}) / (${st.c2.toFixed(1)} − ${st.c1.toFixed(1)}) = <strong>${(st.w1*100).toFixed(1)}%</strong><br>` +
+                    `W_${st.p2} = (${C0} − ${st.c1.toFixed(1)}) / (${st.c2.toFixed(1)} − ${st.c1.toFixed(1)}) = <strong>${(st.w2*100).toFixed(1)}%</strong>`;
+            } else {
+                document.getElementById('step-formula').innerHTML =
+                    `Single-phase field (${st.p1}): 100% ${st.p1} at C = ${C0} wt%. Move T or C₀ into a two-phase field to activate the tie line.`;
+            }
+
+            document.getElementById('metrics-grid').innerHTML = `
+                <div class="metric-card"><div class="metric-label">Phase Region</div><div class="metric-value" style="font-size:0.96rem;">${st.label}</div><div class="metric-sub">C₀ = ${C0} wt%, T = ${T}°C</div></div>
+                <div class="metric-card"><div class="metric-label">Left Phase (${st.p1})</div><div class="metric-value">${(st.w1 * 100).toFixed(1)}%</div><div class="metric-sub">Comp: ${st.c1.toFixed(1)} wt%</div></div>
+                <div class="metric-card"><div class="metric-label">Right Phase (${st.p2})</div><div class="metric-value">${(st.w2 * 100).toFixed(1)}%</div><div class="metric-sub">Comp: ${st.twoPhase ? st.c2.toFixed(1) + ' wt%' : '—'}</div></div>
+                <div class="metric-card"><div class="metric-label">Tie-Line Span</div><div class="metric-value">${st.twoPhase ? (st.c2 - st.c1).toFixed(1) + ' wt%' : 'N/A'}</div><div class="metric-sub">Sum W₁+W₂ = 100%</div></div>
+            `;
+
+            this.drawDiagram(C0, T, st);
+            this.drawLever(C0, st);
+        }
+
+        drawDiagram(C0, T, st) {
+            const ctx = this.tieCvs.getContext('2d');
+            const W = this.tieCvs.width, H = this.tieCvs.height, pad = this.pad;
+            const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+            const rngT = document.getElementById('rng-T');
+            const tMin = parseFloat(rngT.min), tMax = parseFloat(rngT.max);
+            const mapX = c => pad.l + (c / 100) * pw;
+            const mapY = t => pad.t + ph - ((t - tMin) / (tMax - tMin)) * ph;
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', grid: 'rgba(255,255,255,0.16)', axis: '#9ca3af', text: '#fff', muted: '#cbd5e1' };
+
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, W, H);
+
+            ctx.strokeStyle = tc.grid; ctx.lineWidth = 1;
+            for (let c = 0; c <= 100; c += 20) {
+                const x = mapX(c); ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+                ctx.fillStyle = tc.muted; ctx.font = '600 11px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'center';
+                ctx.fillText(c + '%', x, pad.t + ph + 16);
+            }
+            const tStep = this.sys === 'cuni' ? 100 : 50;
+            for (let t = Math.ceil(tMin / tStep) * tStep; t <= tMax; t += tStep) {
+                const y = mapY(t); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+                ctx.fillStyle = tc.muted; ctx.font = '600 11px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'right';
+                ctx.fillText(t + '°', pad.l - 6, y + 4);
+            }
+
+            if (this.sys === 'cuni') {
+                ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.beginPath();
+                for (let c = 0; c <= 100; c += 2) { const y = mapY(this.cuniLiq(c)); if (c === 0) ctx.moveTo(mapX(c), y); else ctx.lineTo(mapX(c), y); }
+                ctx.stroke();
+                ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5; ctx.beginPath();
+                for (let c = 0; c <= 100; c += 2) { const y = mapY(this.cuniSol(c)); if (c === 0) ctx.moveTo(mapX(c), y); else ctx.lineTo(mapX(c), y); }
+                ctx.stroke();
+            } else {
+                ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.beginPath();
+                ctx.moveTo(mapX(0), mapY(327)); ctx.lineTo(mapX(61.9), mapY(183)); ctx.lineTo(mapX(100), mapY(232)); ctx.stroke();
+                ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5; ctx.beginPath();
+                ctx.moveTo(mapX(0), mapY(327)); ctx.lineTo(mapX(18.3), mapY(183)); ctx.lineTo(mapX(97.5), mapY(183)); ctx.lineTo(mapX(100), mapY(232)); ctx.stroke();
+                ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.beginPath();
+                ctx.moveTo(mapX(18.3), mapY(183)); ctx.lineTo(mapX(5), mapY(50));
+                ctx.moveTo(mapX(97.5), mapY(183)); ctx.lineTo(mapX(99.3), mapY(50)); ctx.stroke();
+            }
+
+            if (st.twoPhase) {
+                const ty = mapY(T);
+                const x1 = mapX(st.c1), x0 = mapX(C0), x2 = mapX(st.c2);
+                ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3.5;
+                ctx.beginPath(); ctx.moveTo(x1, ty); ctx.lineTo(x2, ty); ctx.stroke();
+
+                [x1, x2].forEach(x => {
+                    ctx.beginPath(); ctx.arc(x, ty, 5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fbbf24'; ctx.fill();
+                });
+                ctx.fillStyle = '#fbbf24'; ctx.font = '700 10px Consolas, monospace'; ctx.textAlign = 'center';
+                ctx.fillText(`${st.c1.toFixed(1)}%`, x1, ty - 10);
+                ctx.fillText(`${st.c2.toFixed(1)}%`, x2, ty - 10);
+            }
+
+            ctx.beginPath(); ctx.arc(mapX(C0), mapY(T), 7, 0, Math.PI * 2);
+            ctx.fillStyle = '#fb7185'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+            ctx.fillStyle = '#cbd5e1'; ctx.font = '600 11px Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillText(this.sys === 'cuni' ? 'Composition (wt% Ni)' : 'Composition (wt% Sn)', pad.l + pw / 2, H - 10);
+        }
+
+        drawLever(C0, st) {
+            const ctx = this.levCvs.getContext('2d');
+            const W = this.levCvs.width, H = this.levCvs.height;
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', text: '#fff', muted: '#cbd5e1' };
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, W, H);
+
+            ctx.fillStyle = tc.text; ctx.font = '700 13px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillText('Mechanical Lever Analogy & Phase Mass Bars', W / 2, 26);
+
+            if (!st.twoPhase) {
+                ctx.fillStyle = '#94a3b8'; ctx.font = '600 12px Consolas, monospace';
+                ctx.fillText('Single-Phase Region (100% ' + st.p1 + ')', W / 2, 130);
+                ctx.fillStyle = '#00c9a7';
+                ctx.fillRect(60, 175, W - 120, 44);
+                ctx.fillStyle = '#041310'; ctx.font = '700 13px Consolas, monospace';
+                ctx.fillText(`100.0% ${st.p1}`, W / 2, 202);
+                return;
+            }
+
+            const lx = 56, rx = W - 56, ly = 135;
+            const span = Math.max(0.1, st.c2 - st.c1);
+            const fx = lx + ((C0 - st.c1) / span) * (rx - lx);
+
+            // Beam
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(rx, ly); ctx.stroke();
+
+            // Left & right arm highlights
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(fx, ly); ctx.stroke();
+            ctx.strokeStyle = '#34d399'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(fx, ly); ctx.lineTo(rx, ly); ctx.stroke();
+
+            // Fulcrum triangle
+            ctx.fillStyle = '#fb7185';
+            ctx.beginPath(); ctx.moveTo(fx, ly + 3); ctx.lineTo(fx - 12, ly + 28); ctx.lineTo(fx + 12, ly + 28); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.font = '700 11px Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillText(`Fulcrum C₀ = ${C0}%`, fx, ly + 46);
+
+            ctx.fillStyle = '#38bdf8'; ctx.fillText(`${st.p1} (${st.c1.toFixed(1)}%)`, lx + 20, ly - 16);
+            ctx.fillStyle = '#34d399'; ctx.fillText(`${st.p2} (${st.c2.toFixed(1)}%)`, rx - 20, ly - 16);
+
+            // Stacked mass bar
+            const bx = 56, bw = W - 112, by = 240, bh = 46;
+            const w1Px = st.w1 * bw;
+            ctx.fillStyle = '#38bdf8'; ctx.fillRect(bx, by, w1Px, bh);
+            ctx.fillStyle = '#34d399'; ctx.fillRect(bx + w1Px, by, bw - w1Px, bh);
+            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
+
+            ctx.fillStyle = '#041310'; ctx.font = '700 12px Consolas, monospace';
+            if (w1Px > 55) ctx.fillText(`${st.p1}: ${(st.w1*100).toFixed(1)}%`, bx + w1Px / 2, by + 28);
+            if (bw - w1Px > 55) ctx.fillText(`${st.p2}: ${(st.w2*100).toFixed(1)}%`, bx + w1Px + (bw - w1Px) / 2, by + 28);
+
+            ctx.fillStyle = '#94a3b8'; ctx.font = '600 11px Consolas, monospace';
+            ctx.fillText('Longer opposite lever arm = higher phase mass fraction', W / 2, H - 24);
+        }
+    }
+
+    const sim = new LeverSim();
+    LabProgress.mountExperimentNav(8);
+    window.addEventListener('labthemechange', () => sim.update());
+    LabProgress.mountQuiz('quiz-container', 8, [
+        {
+            q: 'In the lever rule, to compute the mass fraction of the α phase (W_α) in an L + α field (where C_L < C₀ < C_α), which numerator is used?',
+            options: ['(C₀ − C_L)', '(C_α − C₀)', '(C_α − C_L)'],
+            answer: 0,
+            explain: 'The opposite lever arm is used: W_α = (C₀ − C_L) / (C_α − C_L), whereas W_L = (C_α − C₀) / (C_α − C_L).'
+        },
+        {
+            q: 'As overall composition C₀ moves closer to the solidus composition C_α at constant temperature T:',
+            options: ['W_α increases toward 100%', 'W_L increases toward 100%', 'Both stay at 50%'],
+            answer: 0,
+            explain: 'The phase boundary nearest C₀ has the longest opposite lever arm and therefore the largest mass fraction.'
+        }
+    ]);
+    </script>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 9 - Pb–Sn Phase Diagram Case Study | BVRIT Virtual Lab</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/experiment-shell.css">
+</head>
+<body class="lab-body">
+    <header class="lab-header">
+        <div class="lab-brand">
+            <a href="../index.html" class="lab-logo-link" title="Return to Virtual Lab Homepage"><img src="../bvrit-logo.png" alt="BVRIT Logo"></a>
+            <div>
+                <div class="lab-eyebrow">Unit II · Experiment 9</div>
+                <h1 class="lab-title">Pb–Sn Phase Diagram Case Study</h1>
+            </div>
+        </div>
+        <div class="exp-nav-actions"></div>
+    </header>
+
+    <main class="lab-shell">
+        <aside class="lab-sidebar">
+            <div class="lab-card">
+                <div class="lab-card-title"><span>Solder Alloy Presets</span> <i class="fas fa-microchip"></i></div>
+                <div class="preset-grid">
+                    <button class="preset-btn" onclick="sim.setAlloy(40, 150, this)">40Sn–60Pb (Plumbing)</button>
+                    <button class="preset-btn active" onclick="sim.setAlloy(61.9, 150, this)">61.9Sn–38.1Pb (Eutectic)</button>
+                    <button class="preset-btn" onclick="sim.setAlloy(60, 195, this)">60Sn–40Pb (Mushy)</button>
+                    <button class="preset-btn" onclick="sim.setAlloy(80, 150, this)">80Sn–20Pb (Hypereutectic)</button>
+                </div>
+            </div>
+
+            <div class="lab-card">
+                <div class="lab-card-title"><span>Composition &amp; Temp</span> <i class="fas fa-sliders-h"></i></div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Tin Content (wt% Sn)</span><span class="ctrl-val" id="val-Sn">61.9%</span></div>
+                    <input type="range" class="lab-range" id="rng-Sn" min="0" max="100" step="0.5" value="61.9" oninput="sim.onManual()">
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Temperature (T)</span><span class="ctrl-val" id="val-T">150 °C</span></div>
+                    <input type="range" class="lab-range" id="rng-T" min="50" max="360" step="2" value="150" oninput="sim.onManual()">
+                </div>
+                <div class="formula-box">
+                    <strong>Pb–Sn Key Constants:</strong><br>
+                    • Tm(Pb) = 327 °C, Tm(Sn) = 232 °C<br>
+                    • Eutectic: 183 °C at 61.9 wt% Sn<br>
+                    • Max α = 18.3% Sn, β = 97.5% Sn
+                </div>
+            </div>
+        </aside>
+
+        <section class="lab-main">
+            <div class="overview-banner">
+                <span class="ov-label"><i class="fas fa-bullseye"></i> Experiment Overview &amp; Objective</span>
+                <p>Analyze the Lead–Tin (Pb–Sn) eutectic system (TE = 183 °C at 61.9 wt% Sn), compare hypoeutectic, eutectic, and hypereutectic solder alloys, and observe proeutectic dendrites vs. lamellar eutectic structure.</p>
+            </div>
+            <div class="metrics-grid" id="metrics-grid"></div>
+
+            <div class="lab-card stage-card">
+                <div class="stage-header">
+                    <div>
+                        <h2>Lead–Tin (Pb–Sn) Eutectic Diagram &amp; Solidified Microstructure</h2>
+                        <p>Explore why 63/37 &amp; 60/40 solders melt near 183 °C and how primary α/β dendrites combine with lamellar eutectic.</p>
+                    </div>
+                </div>
+                <div class="canvas-grid-2">
+                    <div class="canvas-frame"><canvas id="pbsnCanvas" width="560" height="390" style="cursor:crosshair;"></canvas></div>
+                    <div class="canvas-frame"><canvas id="microCanvas" width="460" height="390"></canvas></div>
+                </div>
+            </div>
+
+            <div class="theory-grid">
+                <div class="theory-box">
+                    <h4><i class="fas fa-bolt"></i> Electronics Soldering Significance</h4>
+                    <p>Pure Pb melts at 327°C and pure Sn at 232°C, both too hot for delicate PCB components. At the <strong>eutectic composition (61.9 wt% Sn)</strong>, the alloy melts and freezes sharply at <strong>183°C</strong> with zero mushy freezing range—preventing cold solder joints.</p>
+                </div>
+                <div class="theory-box">
+                    <h4><i class="fas fa-th-large"></i> Eutectic vs. Total Phase Fractions</h4>
+                    <ul>
+                        <li><strong>Hypoeutectic (18.3–61.9% Sn):</strong> Primary proeutectic α + lamellar (α + β) eutectic.</li>
+                        <li><strong>Eutectic (61.9% Sn):</strong> 100% fine alternating α/β eutectic lamellae.</li>
+                        <li><strong>Hypereutectic (61.9–97.5% Sn):</strong> Primary proeutectic β + lamellar (α + β) eutectic.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="quiz-container"></div>
+        </section>
+    </main>
+
+    <script src="../js/lab-progress.js"></script>
+    <script>
+    class PbSnSim {
+        constructor() {
+            this.diagCvs = document.getElementById('pbsnCanvas');
+            this.micCvs = document.getElementById('microCanvas');
+            this.pad = { l: 56, r: 24, t: 30, b: 48 };
+            this.dragging = false;
+            this.bindCanvas();
+            this.update();
+        }
+
+        bindCanvas() {
+            const pick = (e) => {
+                const rect = this.diagCvs.getBoundingClientRect();
+                const sx = (e.clientX - rect.left) * (this.diagCvs.width / rect.width);
+                const sy = (e.clientY - rect.top) * (this.diagCvs.height / rect.height);
+                const pw = this.diagCvs.width - this.pad.l - this.pad.r;
+                const ph = this.diagCvs.height - this.pad.t - this.pad.b;
+                const sn = Math.max(0, Math.min(100, Math.round((((sx - this.pad.l) / pw) * 100) * 2) / 2));
+                const t = Math.max(50, Math.min(360, Math.round((360 - ((sy - this.pad.t) / ph) * (360 - 50)) / 2) * 2));
+                document.getElementById('rng-Sn').value = sn;
+                document.getElementById('rng-T').value = t;
+                this.onManual();
+            };
+            this.diagCvs.addEventListener('mousedown', e => { this.dragging = true; pick(e); });
+            window.addEventListener('mousemove', e => { if (this.dragging) pick(e); });
+            window.addEventListener('mouseup', () => { this.dragging = false; });
+        }
+
+        onManual() {
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            this.update();
+        }
+
+        setAlloy(sn, t, btn) {
+            document.getElementById('rng-Sn').value = sn;
+            document.getElementById('rng-T').value = t;
+            btn.parentElement.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            this.update();
+        }
+
+        analyze(Sn, T) {
+            const TE = 183, CE = 61.9, aMax = 18.3, bMin = 97.5;
+            const Tliq = Sn <= CE ? 327 - (327 - TE) * (Sn / CE) : 232 - (232 - TE) * ((100 - Sn) / (100 - CE));
+            const aSol = aMax * Math.max(0.1, T / TE);
+            const bSol = 100 - (100 - bMin) * Math.max(0.1, T / TE);
+
+            let region = '', micro = '', proPct = 0, eutPct = 0, proLabel = 'None';
+            if (T > Tliq) {
+                region = 'Liquid (L)'; micro = 'Uniform Pb–Sn melt';
+            } else if (T >= TE) {
+                if (Sn <= aMax && T <= 327 - (327 - TE) * (Sn / aMax)) {
+                    region = 'α Solid Solution'; micro = 'Pb-rich FCC α grains';
+                } else if (Sn >= bMin && T <= 232 - (232 - TE) * ((100 - Sn) / (100 - bMin))) {
+                    region = 'β Solid Solution'; micro = 'Sn-rich BCT β grains';
+                } else if (Sn < CE) {
+                    region = 'α + Liquid (Mushy)'; micro = 'Primary α dendrites + Liquid';
+                } else {
+                    region = 'β + Liquid (Mushy)'; micro = 'Primary β dendrites + Liquid';
+                }
+            } else {
+                if (Sn <= aSol) { region = 'α Solid Solution'; micro = '100% α phase'; }
+                else if (Sn >= bSol) { region = 'β Solid Solution'; micro = '100% β phase'; }
+                else {
+                    region = 'α + β (Solid)';
+                    if (Math.abs(Sn - CE) <= 0.6) {
+                        eutPct = 100; proPct = 0; proLabel = 'None'; micro = '100% Lamellar Eutectic (α + β)';
+                    } else if (Sn < CE) {
+                        proPct = ((CE - Sn) / (CE - aMax)) * 100;
+                        eutPct = 100 - proPct; proLabel = 'Proeutectic α';
+                        micro = `${proPct.toFixed(0)}% Proeutectic α + ${eutPct.toFixed(0)}% Eutectic`;
+                    } else {
+                        proPct = ((Sn - CE) / (bMin - CE)) * 100;
+                        eutPct = 100 - proPct; proLabel = 'Proeutectic β';
+                        micro = `${proPct.toFixed(0)}% Proeutectic β + ${eutPct.toFixed(0)}% Eutectic`;
+                    }
+                }
+            }
+            return { Tliq, region, micro, proPct, eutPct, proLabel, freezingRange: Math.max(0, Tliq - TE) };
+        }
+
+        update() {
+            const Sn = parseFloat(document.getElementById('rng-Sn').value);
+            const T = parseFloat(document.getElementById('rng-T').value);
+            document.getElementById('val-Sn').textContent = Sn.toFixed(1) + '%';
+            document.getElementById('val-T').textContent = T + ' °C';
+
+            const info = this.analyze(Sn, T);
+            document.getElementById('metrics-grid').innerHTML = `
+                <div class="metric-card"><div class="metric-label">Current Region</div><div class="metric-value" style="font-size:0.98rem;">${info.region}</div><div class="metric-sub">${Sn.toFixed(1)}% Sn · ${(100-Sn).toFixed(1)}% Pb</div></div>
+                <div class="metric-card"><div class="metric-label">Liquidus Temp</div><div class="metric-value">${info.Tliq.toFixed(1)} °C</div><div class="metric-sub">Mushy range: ${info.freezingRange.toFixed(1)} °C</div></div>
+                <div class="metric-card"><div class="metric-label">Eutectic Fraction</div><div class="metric-value">${T < 183 ? info.eutPct.toFixed(1) + '%' : '—'}</div><div class="metric-sub">${info.proLabel}: ${T < 183 ? info.proPct.toFixed(1) + '%' : '—'}</div></div>
+                <div class="metric-card"><div class="metric-label">Microstructure</div><div class="metric-value" style="font-size:0.88rem;">${info.micro}</div><div class="metric-sub">TE = 183 °C</div></div>
+            `;
+
+            this.drawDiagram(Sn, T);
+            this.drawMicro(Sn, T, info);
+        }
+
+        drawDiagram(Sn, T) {
+            const ctx = this.diagCvs.getContext('2d');
+            const W = this.diagCvs.width, H = this.diagCvs.height, pad = this.pad;
+            const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+            const mapX = c => pad.l + (c / 100) * pw;
+            const mapY = t => pad.t + ph - ((t - 50) / (360 - 50)) * ph;
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', grid: 'rgba(255,255,255,0.16)', axis: '#9ca3af', text: '#fff', muted: '#cbd5e1' };
+
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, W, H);
+
+            ctx.strokeStyle = tc.grid; ctx.lineWidth = 1;
+            [0, 18.3, 40, 61.9, 80, 97.5, 100].forEach(c => {
+                const x = mapX(c); ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+                ctx.fillStyle = tc.muted; ctx.font = '600 10px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'center';
+                ctx.fillText(c, x, pad.t + ph + 16);
+            });
+            [100, 183, 232, 327].forEach(t => {
+                const y = mapY(t); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+                ctx.fillStyle = tc.muted; ctx.font = '600 11px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'right';
+                ctx.fillText(t + '°', pad.l - 6, y + 4);
+            });
+
+            // Liquidus
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.beginPath();
+            ctx.moveTo(mapX(0), mapY(327)); ctx.lineTo(mapX(61.9), mapY(183)); ctx.lineTo(mapX(100), mapY(232)); ctx.stroke();
+            // Solidus & Eutectic
+            ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5; ctx.beginPath();
+            ctx.moveTo(mapX(0), mapY(327)); ctx.lineTo(mapX(18.3), mapY(183)); ctx.lineTo(mapX(97.5), mapY(183)); ctx.lineTo(mapX(100), mapY(232)); ctx.stroke();
+            // Solvus
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.beginPath();
+            ctx.moveTo(mapX(18.3), mapY(183)); ctx.lineTo(mapX(2.5), mapY(50));
+            ctx.moveTo(mapX(97.5), mapY(183)); ctx.lineTo(mapX(99.2), mapY(50)); ctx.stroke();
+
+            ctx.font = '700 12px Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillStyle = '#38bdf8'; ctx.fillText('Liquid (L)', mapX(50), mapY(285));
+            ctx.fillStyle = '#34d399'; ctx.fillText('α', mapX(7), mapY(165)); ctx.fillText('β', mapX(96), mapY(165));
+            ctx.fillStyle = '#fbbf24'; ctx.fillText('α + L', mapX(24), mapY(222)); ctx.fillText('β + L', mapX(84), mapY(205));
+            ctx.fillStyle = '#e2e8f0'; ctx.fillText('α + β', mapX(52), mapY(115));
+
+            const px = mapX(Sn), py = mapY(T);
+            ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2);
+            ctx.fillStyle = '#fb7185'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+            ctx.fillStyle = '#cbd5e1'; ctx.font = '600 11px Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillText('Composition (wt% Sn)', pad.l + pw / 2, H - 10);
+        }
+
+        drawMicro(Sn, T, info) {
+            const ctx = this.micCvs.getContext('2d');
+            const W = this.micCvs.width, H = this.micCvs.height;
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', text: '#fff', muted: '#cbd5e1' };
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, W, H);
+
+            const cx = W / 2, cy = H / 2 - 10, R = 132;
+            ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+
+            if (T > info.Tliq) {
+                ctx.fillStyle = '#1e3a5f'; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+            } else if (info.region === 'α Solid Solution' || info.region === 'β Solid Solution') {
+                ctx.fillStyle = info.region.startsWith('α') ? '#334155' : '#475569';
+                ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+                ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+                for (let i = -2; i <= 2; i++) {
+                    ctx.beginPath(); ctx.moveTo(cx - R, cy + i * 50); ctx.lineTo(cx + R, cy + i * 50 + 24); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(cx + i * 52, cy - R); ctx.lineTo(cx + i * 52 - 20, cy + R); ctx.stroke();
+                }
+            } else if (T >= 183) {
+                ctx.fillStyle = '#1e3a5f'; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+                ctx.fillStyle = Sn < 61.9 ? '#94a3b8' : '#e2e8f0';
+                for (let i = 0; i < 6; i++) {
+                    const ang = i * Math.PI / 3;
+                    ctx.beginPath();
+                    ctx.ellipse(cx + Math.cos(ang)*55, cy + Math.sin(ang)*55, 34, 18, ang, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                // Lamellar eutectic matrix
+                ctx.fillStyle = '#334155'; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+                for (let x = cx - R; x < cx + R; x += 12) {
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.fillRect(x, cy - R, 5, R * 2);
+                }
+                if (info.proPct > 3) {
+                    const col = Sn < 61.9 ? '#64748b' : '#f8fafc';
+                    const scale = 0.5 + (info.proPct / 100) * 0.9;
+                    ctx.fillStyle = col;
+                    [[-58,-48],[52,-44],[0,56],[-48,48],[62,40]].forEach(([dx, dy]) => {
+                        ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 26 * scale, 0, Math.PI * 2); ctx.fill();
+                        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+                    });
+                }
+            }
+            ctx.restore();
+            ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc'; ctx.font = '700 12px Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillText('Solder Microstructure View', cx, 26);
+            ctx.fillStyle = '#00c9a7'; ctx.font = '600 11px Consolas, monospace';
+            ctx.fillText(info.micro, cx, H - 14);
+        }
+    }
+
+    const sim = new PbSnSim();
+    LabProgress.mountExperimentNav(9);
+    window.addEventListener('labthemechange', () => sim.update());
+    LabProgress.mountQuiz('quiz-container', 9, [
+        {
+            q: 'Why is near-eutectic Pb–Sn solder (63% Sn / 37% Pb) preferred in electronics assembly?',
+            options: ['It has the highest melting point (327 °C)', 'It freezes sharply at 183 °C with zero mushy zone', 'It forms only proeutectic α dendrites'],
+            answer: 1,
+            explain: 'At the eutectic composition (61.9–63 wt% Sn), the alloy transforms directly from liquid to solid at 183 °C.'
+        },
+        {
+            q: 'In a hypoeutectic Pb–40 wt% Sn alloy cooled just below 183 °C, the microstructure consists of:',
+            options: ['100% β phase', 'Primary (proeutectic) α + lamellar (α + β) eutectic', 'Primary β + liquid'],
+            answer: 1,
+            explain: 'Between 18.3 and 61.9 wt% Sn, primary α forms first above 183 °C, and the remaining liquid transforms to eutectic at 183 °C.'
+        }
+    ]);
+    </script>
+</body>
+</html>

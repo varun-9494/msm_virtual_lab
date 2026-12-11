@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Virtual Lab - Material Science & Metallurgy</title>
+    <title>Virtual Lab - Material Science &amp; Metallurgy | BVRIT</title>
     
     <!-- Link to our CSS file -->
     <link rel="stylesheet" href="css/style.css">
@@ -21,13 +21,13 @@
     <header class="header" id="header">
         <div class="container">
             <div class="header-content">
-                <div class="logo">
+                <a href="#home" class="logo" style="text-decoration: none;">
                     <img src="bvrit-logo.png" alt="BVRIT Logo" class="logo-img">
                     <div class="logo-text">
                         <span class="logo-title">Virtual Laboratory</span>
-                        <span class="logo-subtitle">Material Science & Metallurgy</span>
+                        <span class="logo-subtitle">Material Science &amp; Metallurgy · Dept. of Mech. Engg.</span>
                     </div>
-                </div>
+                </a>
                 
                 <nav class="nav-menu" id="navMenu">
                     <a href="#home" class="nav-link active">Home</a>
@@ -39,7 +39,7 @@
                     <a href="#videos" class="nav-link">Video Lectures</a>
                 </nav>
                 
-                <button class="mobile-toggle" id="mobileToggle">
+                <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle Menu">
                     <i class="fas fa-bars"></i>
                 </button>
             </div>
@@ -61,11 +61,17 @@
                 </div>
                 <p class="tagline">
                     <i class="fas fa-atom"></i>
-                    Interactive Simulations for Engineering Materials Education
+                    Interactive Simulations for Crystal Structures, Phase Diagrams &amp; Heat Treatment
                 </p>
                 <div class="hero-actions">
                     <a href="#experiments" class="btn btn-primary">Start Learning</a>
                     <a href="#instructions" class="btn btn-secondary">How It Works</a>
+                </div>
+                <div class="hero-stats">
+                    <div class="hero-stat-pill"><strong>13</strong><span>Interactive Labs</span></div>
+                    <div class="hero-stat-pill"><strong>3 Units</strong><span>Full R25 Syllabus</span></div>
+                    <div class="hero-stat-pill"><strong>14</strong><span>Video Lectures</span></div>
+                    <div class="hero-stat-pill"><strong>Pure Black</strong><span>Projector Theme</span></div>
                 </div>
             </div>
         </div>
@@ -76,8 +82,8 @@
         <div class="container">
             <div class="intro-content">
                 <p class="intro-text">
-                    This virtual laboratory provides <strong>interactive simulations</strong> to understand 
-                    crystal structures, phase diagrams, heat treatment processes, and material properties.
+                    This virtual laboratory provides <strong>13 interactive simulations</strong> to understand 
+                    crystal lattices, defects, strengthening mechanisms, phase diagrams, and heat treatment processes.
                 </p>
                 <p class="intro-text" style="font-size: 0.95rem; margin-top: 15px;">
                     <i class="fas fa-university"></i>
@@ -91,11 +97,23 @@
         </div>
     </section>
 
-    <!-- EXPERIMENTS SECTION (NOW BEFORE OBJECTIVES) -->
+    <!-- EXPERIMENTS SECTION -->
     <section class="experiments" id="experiments">
         <div class="container">
             <h2 class="section-title">Experiments by Unit</h2>
-            <p class="section-subtitle">Click on any unit to view experiments</p>
+            <p class="section-subtitle">Explore all 13 interactive simulations across 3 syllabus units</p>
+
+            <div class="experiments-toolbar">
+                <div class="exp-search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="search" id="expSearchInput" class="exp-search-input" placeholder="Search experiments (e.g., Lever Rule, Martensite, FCC)..." oninput="filterExperiments(this.value)" aria-label="Search experiments">
+                </div>
+                <div class="toolbar-actions">
+                    <button type="button" class="btn-outline-sm" onclick="setAllUnits(true)"><i class="fas fa-expand-alt"></i> Expand All</button>
+                    <button type="button" class="btn-outline-sm" onclick="setAllUnits(false)"><i class="fas fa-compress-alt"></i> Collapse All</button>
+                </div>
+            </div>
+            <p id="expSearchEmpty" style="display:none; text-align:center; padding:24px; background:white; border-radius:10px; color:var(--gray); margin-bottom:16px;">No experiments match that search. Clear the filter to view all 13 labs.</p>
             
             <!-- UNIT 1 -->
             <div class="unit-card">
@@ -103,23 +121,21 @@
                     <div class="unit-info">
                         <h3>
                             <i class="fas fa-atom"></i>
-                            UNIT-I: Crystal Structure & Imperfections
+                            UNIT-I: Crystal Structure &amp; Imperfections
                         </h3>
-                        <span class="experiment-count">5 Experiments</span>
+                        <span class="experiment-count">5 Experiments (Exp 1 – 5)</span>
                     </div>
-                    <i class="fas fa-chevron-down unit-toggle" id="unit1-toggle"></i>
+                    <i class="fas fa-chevron-down unit-toggle rotated" id="unit1-toggle"></i>
                 </div>
-                <div class="unit-content" id="unit1">
+                <div class="unit-content active" id="unit1">
                     <div class="experiment-list">
                         <div class="experiment-item">
                             <div class="exp-info">
                                 <h4>Experiment 1 – BRAVLAT: Bravais Lattice Explorer</h4>
                                 <p>Interactive 3D exploration of all 14 Bravais Lattices across 7 crystal systems</p>
-                                <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
-                                <div style="margin-top: 8px; padding: 8px 12px; background: rgba(0, 201, 167, 0.1); border-left: 3px solid #00c9a7; border-radius: 4px;">
-                                    <p style="margin: 0; font-size: 0.85rem; color: #00c9a7;">
-                                        <i class="fas fa-atom"></i> <strong>Topic:</strong> Lattice Structures & Bravais Lattices
-                                    </p>
+                                <div class="exp-meta-row">
+                                    <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                    <span class="exp-status-badge" data-exp-status="1">Not Started</span>
                                 </div>
                             </div>
                             <a href="experiments/experiment-1.html" class="btn btn-start">
@@ -130,12 +146,10 @@
                         <div class="experiment-item">
                             <div class="exp-info">
                                 <h4>Experiment 2 – CRYSTAVIZ: 3D Crystal Structure Visualizer</h4>
-                                <p>Interactive visualization of SC, FCC, BCC, and HCP crystal structures</p>
-                                <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
-                                <div style="margin-top: 8px; padding: 8px 12px; background: rgba(255, 215, 0, 0.1); border-left: 3px solid #ffd700; border-radius: 4px;">
-                                    <p style="margin: 0; font-size: 0.85rem; color: #ffd700;">
-                                        <i class="fas fa-star"></i> <strong>Developed by:</strong> Hemanth Sagar Reddy (25211A0329)
-                                    </p>
+                                <p>Interactive 3D visualization of SC, BCC, FCC, and HCP crystal structures with unit-cell clipping</p>
+                                <div class="exp-meta-row">
+                                    <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                    <span class="exp-status-badge" data-exp-status="2">Not Started</span>
                                 </div>
                             </div>
                             <a href="experiments/experiment-2.html" class="btn btn-start">
@@ -147,11 +161,9 @@
                             <div class="exp-info">
                                 <h4>Experiment 3 – CRYSTAVIZ: Crystal Defects Visualizer</h4>
                                 <p>Animated 2D schematics of 14 defects — point, line, surface &amp; volume — with real-time physics simulations</p>
-                                <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
-                                <div style="margin-top: 8px; padding: 8px 12px; background: rgba(255, 215, 0, 0.1); border-left: 3px solid #ffd700; border-radius: 4px;">
-                                    <p style="margin: 0; font-size: 0.85rem; color: #ffd700;">
-                                        <i class="fas fa-star"></i> <strong>Developed by:</strong> Hemanth Sagar Reddy (25211A0329)
-                                    </p>
+                                <div class="exp-meta-row">
+                                    <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                    <span class="exp-status-badge" data-exp-status="3">Not Started</span>
                                 </div>
                             </div>
                             <a href="experiments/experiment-3.html" class="btn btn-start">
@@ -162,10 +174,13 @@
                         <div class="experiment-item">
                             <div class="exp-info">
                                 <h4>Experiment 4 – Point Defects Simulator</h4>
-                                <p>Explore vacancies, interstitials, and substitutional defects</p>
-                                <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                <p>Quantify thermal vacancies (Arrhenius plot), Hume-Rothery substitutional solubility, and interstitial void fit</p>
+                                <div class="exp-meta-row">
+                                    <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                    <span class="exp-status-badge" data-exp-status="4">Not Started</span>
+                                </div>
                             </div>
-                            <a href="#" class="btn btn-start">
+                            <a href="experiments/experiment-4.html" class="btn btn-start">
                                 Start <i class="fas fa-arrow-right"></i>
                             </a>
                         </div>
@@ -173,10 +188,13 @@
                         <div class="experiment-item">
                             <div class="exp-info">
                                 <h4>Experiment 5 – Strengthening Mechanisms Simulator</h4>
-                                <p>Compare grain size, solid solution, and strain hardening</p>
-                                <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                <p>Compare Hall–Petch grain refinement, solid-solution, cold-work strain hardening, and precipitation aging</p>
+                                <div class="exp-meta-row">
+                                    <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                    <span class="exp-status-badge" data-exp-status="5">Not Started</span>
+                                </div>
                             </div>
-                            <a href="#" class="btn btn-start">
+                            <a href="experiments/experiment-5.html" class="btn btn-start">
                                 Start <i class="fas fa-arrow-right"></i>
                             </a>
                         </div>
@@ -190,9 +208,9 @@
                     <div class="unit-info">
                         <h3>
                             <i class="fas fa-project-diagram"></i>
-                            UNIT-II: Solid Solutions & Phase Diagrams
+                            UNIT-II: Solid Solutions &amp; Phase Diagrams
                         </h3>
-                        <span class="experiment-count">4 Experiments</span>
+                        <span class="experiment-count">4 Experiments (Exp 6 – 9)</span>
                     </div>
                     <i class="fas fa-chevron-down unit-toggle" id="unit2-toggle"></i>
                 </div>
@@ -200,44 +218,56 @@
                     <div class="experiment-list">
                         <div class="experiment-item">
                             <div class="exp-info">
-                                <h4>Experiment 5 – Binary Phase Diagram Tool</h4>
-                                <p>Build and interpret binary phase diagrams</p>
-                                <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                <h4>Experiment 6 – Binary Phase Diagram Tool</h4>
+                                <p>Explore isomorphous and eutectic binary phase diagrams, cooling curves, and Gibbs phase rule</p>
+                                <div class="exp-meta-row">
+                                    <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                    <span class="exp-status-badge" data-exp-status="6">Not Started</span>
+                                </div>
                             </div>
-                            <a href="#" class="btn btn-start">
+                            <a href="experiments/experiment-6.html" class="btn btn-start">
                                 Start <i class="fas fa-arrow-right"></i>
                             </a>
                         </div>
                         
                         <div class="experiment-item">
                             <div class="exp-info">
-                                <h4>Experiment 6 – Fe–Fe₃C Phase Diagram Explorer</h4>
-                                <p>Navigate the iron-carbon diagram</p>
-                                <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                <h4>Experiment 7 – Fe–Fe₃C Phase Diagram Explorer</h4>
+                                <p>Navigate the iron–carbon diagram, invariant reactions, and steel/cast iron microstructures</p>
+                                <div class="exp-meta-row">
+                                    <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                    <span class="exp-status-badge" data-exp-status="7">Not Started</span>
+                                </div>
                             </div>
-                            <a href="#" class="btn btn-start">
+                            <a href="experiments/experiment-7.html" class="btn btn-start">
                                 Start <i class="fas fa-arrow-right"></i>
                             </a>
                         </div>
                         
                         <div class="experiment-item">
                             <div class="exp-info">
-                                <h4>Experiment 7 – Lever Rule Calculator</h4>
-                                <p>Apply lever rule to calculate phase fractions</p>
-                                <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                <h4>Experiment 8 – Lever Rule Calculator</h4>
+                                <p>Draw interactive tie lines and compute phase mass fractions step by step with a visual lever beam</p>
+                                <div class="exp-meta-row">
+                                    <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                    <span class="exp-status-badge" data-exp-status="8">Not Started</span>
+                                </div>
                             </div>
-                            <a href="#" class="btn btn-start">
+                            <a href="experiments/experiment-8.html" class="btn btn-start">
                                 Start <i class="fas fa-arrow-right"></i>
                             </a>
                         </div>
                         
                         <div class="experiment-item">
                             <div class="exp-info">
-                                <h4>Experiment 8 – Pb–Sn Phase Diagram Case Study</h4>
-                                <p>Analyze eutectic systems using Pb-Sn</p>
-                                <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                <h4>Experiment 9 – Pb–Sn Phase Diagram Case Study</h4>
+                                <p>Analyze eutectic solder alloys (183 °C) and proeutectic + lamellar eutectic microstructures</p>
+                                <div class="exp-meta-row">
+                                    <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                    <span class="exp-status-badge" data-exp-status="9">Not Started</span>
+                                </div>
                             </div>
-                            <a href="#" class="btn btn-start">
+                            <a href="experiments/experiment-9.html" class="btn btn-start">
                                 Start <i class="fas fa-arrow-right"></i>
                             </a>
                         </div>
@@ -251,9 +281,9 @@
                     <div class="unit-info">
                         <h3>
                             <i class="fas fa-temperature-high"></i>
-                            UNIT-III: Heat Treatment & Cooling
+                            UNIT-III: Heat Treatment &amp; Cooling
                         </h3>
-                        <span class="experiment-count">4 Experiments</span>
+                        <span class="experiment-count">4 Experiments (Exp 10 – 13)</span>
                     </div>
                     <i class="fas fa-chevron-down unit-toggle" id="unit3-toggle"></i>
                 </div>
@@ -261,44 +291,56 @@
                     <div class="experiment-list">
                         <div class="experiment-item">
                             <div class="exp-info">
-                                <h4>Experiment 9 – Heat Treatment Simulator</h4>
-                                <p>Simulate annealing, hardening, tempering</p>
-                                <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                <h4>Experiment 10 – Heat Treatment Simulator</h4>
+                                <p>Simulate annealing, normalizing, quench hardening, and tempering thermal cycles &amp; HRC properties</p>
+                                <div class="exp-meta-row">
+                                    <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                    <span class="exp-status-badge" data-exp-status="10">Not Started</span>
+                                </div>
                             </div>
-                            <a href="#" class="btn btn-start">
+                            <a href="experiments/experiment-10.html" class="btn btn-start">
                                 Start <i class="fas fa-arrow-right"></i>
                             </a>
                         </div>
                         
                         <div class="experiment-item">
                             <div class="exp-info">
-                                <h4>Experiment 10 – Surface Hardening Methods</h4>
-                                <p>Explore carburizing, nitriding methods</p>
-                                <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                <h4>Experiment 11 – Surface Hardening Methods</h4>
+                                <p>Compare carburizing (Fick's 2nd law profile), nitriding, induction, and flame case hardening</p>
+                                <div class="exp-meta-row">
+                                    <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                    <span class="exp-status-badge" data-exp-status="11">Not Started</span>
+                                </div>
                             </div>
-                            <a href="#" class="btn btn-start">
+                            <a href="experiments/experiment-11.html" class="btn btn-start">
                                 Start <i class="fas fa-arrow-right"></i>
                             </a>
                         </div>
                         
                         <div class="experiment-item">
                             <div class="exp-info">
-                                <h4>Experiment 11 – Martensite Formation</h4>
-                                <p>Understand diffusionless transformation</p>
-                                <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                <h4>Experiment 12 – Martensite Formation</h4>
+                                <p>Explore diffusionless FCC → BCT Bain distortion, tetragonality (c/a), and Ms/Mf transformation kinetics</p>
+                                <div class="exp-meta-row">
+                                    <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                    <span class="exp-status-badge" data-exp-status="12">Not Started</span>
+                                </div>
                             </div>
-                            <a href="#" class="btn btn-start">
+                            <a href="experiments/experiment-12.html" class="btn btn-start">
                                 Start <i class="fas fa-arrow-right"></i>
                             </a>
                         </div>
                         
                         <div class="experiment-item">
                             <div class="exp-info">
-                                <h4>Experiment 12 – Austempering & Martempering</h4>
-                                <p>Learn specialized heat treatment</p>
-                                <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                <h4>Experiment 13 – Austempering &amp; Martempering</h4>
+                                <p>Trace isothermal &amp; stepped quenching paths on the TTT diagram to eliminate distortion and control bainite</p>
+                                <div class="exp-meta-row">
+                                    <span class="exp-time"><i class="far fa-clock"></i> 15-20 min</span>
+                                    <span class="exp-status-badge" data-exp-status="13">Not Started</span>
+                                </div>
                             </div>
-                            <a href="#" class="btn btn-start">
+                            <a href="experiments/experiment-13.html" class="btn btn-start">
                                 Start <i class="fas fa-arrow-right"></i>
                             </a>
                         </div>
@@ -318,6 +360,7 @@
                         <i class="fas fa-cube"></i>
                     </div>
                     <h3>Crystal Structures</h3>
+                    <p>Identify Bravais lattices, coordination numbers, and packing factors.</p>
                 </div>
                 
                 <div class="objective-card">
@@ -325,6 +368,7 @@
                         <i class="fas fa-chart-line"></i>
                     </div>
                     <h3>Phase Diagrams</h3>
+                    <p>Interpret binary &amp; Fe–Fe₃C diagrams using the Gibbs &amp; Lever rules.</p>
                 </div>
                 
                 <div class="objective-card">
@@ -332,6 +376,7 @@
                         <i class="fas fa-fire"></i>
                     </div>
                     <h3>Heat Treatment</h3>
+                    <p>Control cooling &amp; TTT paths for pearlite, bainite, and martensite.</p>
                 </div>
                 
                 <div class="objective-card">
@@ -339,6 +384,7 @@
                         <i class="fas fa-tools"></i>
                     </div>
                     <h3>Material Selection</h3>
+                    <p>Balance strength, hardness, and ductility via alloy strengthening.</p>
                 </div>
                 
                 <div class="objective-card">
@@ -346,6 +392,103 @@
                         <i class="fas fa-microscope"></i>
                     </div>
                     <h3>Defects Analysis</h3>
+                    <p>Connect 0D–3D crystal imperfections to diffusion and fracture.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- INSTRUCTIONS SECTION -->
+    <section class="instructions-section" id="instructions">
+        <div class="container">
+            <h2 class="section-title">How It Works</h2>
+            <p class="section-subtitle">Follow these 4 steps to complete each virtual laboratory experiment</p>
+            <div class="steps-grid">
+                <div class="step-card">
+                    <span class="step-num">1</span>
+                    <h3>Select Unit &amp; Experiment</h3>
+                    <p>Expand Unit I, II, or III above and launch any of the 13 interactive simulations.</p>
+                </div>
+                <div class="step-card">
+                    <span class="step-num">2</span>
+                    <h3>Adjust Lab Parameters</h3>
+                    <p>Manipulate crystal systems, temperatures, alloy compositions, cooling media, and process times.</p>
+                </div>
+                <div class="step-card">
+                    <span class="step-num">3</span>
+                    <h3>Inspect Plots &amp; Microstructure</h3>
+                    <p>Observe real-time 3D unit cells, phase tie lines, TTT curves, and resultant material properties.</p>
+                </div>
+                <div class="step-card">
+                    <span class="step-num">4</span>
+                    <h3>Verify &amp; Track Progress</h3>
+                    <p>Complete the Concept Check inside each module (or click Mark Complete) to record your progress locally.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PROGRESS SECTION -->
+    <section class="progress-section" id="progress">
+        <div class="container">
+            <h2 class="section-title">Your Lab Progress</h2>
+            <p class="section-subtitle">Automatically saved in your browser as you explore and complete experiments</p>
+            <div class="progress-dashboard">
+                <div class="progress-top">
+                    <div>
+                        <h3 style="color:var(--blue); margin-bottom:4px;">Overall Completion</h3>
+                        <p id="overallProgressText" style="color:var(--gray); font-weight:600;">0 / 13 Completed (0%) · 0 Explored</p>
+                    </div>
+                    <button type="button" class="btn-outline-sm" onclick="if(confirm('Reset your saved virtual lab progress?')){ LabProgress.reset(); renderHomepageProgress(); }">
+                        <i class="fas fa-undo"></i> Reset Progress
+                    </button>
+                </div>
+                <div class="progress-bar-track">
+                    <div class="progress-bar-fill" id="overallProgressBar"></div>
+                </div>
+                <div class="unit-progress-grid">
+                    <div class="unit-prog-card">
+                        <h4>Unit I: Crystal Structure &amp; Imperfections</h4>
+                        <p id="unit1ProgressText">0 / 5 completed (0 visited)</p>
+                    </div>
+                    <div class="unit-prog-card">
+                        <h4>Unit II: Solid Solutions &amp; Phase Diagrams</h4>
+                        <p id="unit2ProgressText">0 / 4 completed (0 visited)</p>
+                    </div>
+                    <div class="unit-prog-card">
+                        <h4>Unit III: Heat Treatment &amp; Cooling</h4>
+                        <p id="unit3ProgressText">0 / 4 completed (0 visited)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- RESOURCES SECTION -->
+    <section class="resources-section" id="resources">
+        <div class="container">
+            <h2 class="section-title">Resources &amp; Formula Reference</h2>
+            <p class="section-subtitle">Recommended textbooks and essential equations for R25 A72C1 Material Science &amp; Metallurgy</p>
+            <div class="resources-grid">
+                <div class="resource-card">
+                    <h3><i class="fas fa-book"></i> Core Textbooks</h3>
+                    <ul>
+                        <li>W. D. Callister &amp; D. G. Rethwisch — <em>Materials Science and Engineering: An Introduction</em></li>
+                        <li>V. Raghavan — <em>Materials Science and Engineering</em> (PHI)</li>
+                        <li>S. H. Avner — <em>Introduction to Physical Metallurgy</em> (McGraw Hill)</li>
+                    </ul>
+                </div>
+                <div class="resource-card">
+                    <h3><i class="fas fa-atom"></i> Unit I Formulas</h3>
+                    <span class="formula-pill">APF = V_atoms / V_cell (SC 0.52, BCC 0.68, FCC/HCP 0.74)</span>
+                    <span class="formula-pill">Nv / N = exp(−Qv / kBT)</span>
+                    <span class="formula-pill">Hall–Petch: σy = σ₀ + ky · d⁻¹/²</span>
+                </div>
+                <div class="resource-card">
+                    <h3><i class="fas fa-project-diagram"></i> Unit II &amp; III Formulas</h3>
+                    <span class="formula-pill">Gibbs (1 atm): P + F = C + 1</span>
+                    <span class="formula-pill">Lever Rule: W_α = (C₀ − C_L) / (C_α − C_L)</span>
+                    <span class="formula-pill">Martensite Ms ≈ 539 − 423(%C) °C</span>
                 </div>
             </div>
         </div>
@@ -573,8 +716,8 @@
                 <div class="footer-section">
                     <h3>Contact</h3>
                     <p><i class="fas fa-phone"></i> 08458-222000, 222001</p>
-                    <p><i class="fas fa-envelope"></i> <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="c0a9aea6af80a2b6b2a9b4eea1a3eea9ae">[email&#160;protected]</a></p>
-                    <p style="margin-top: 10px;"><i class="fas fa-globe"></i> <a href="https://bvrit.ac.in/mech/" target="_blank" style="color: rgba(255,255,255,0.8); text-decoration: none;">Mechanical Engineering Dept.</a></p>
+                    <p><i class="fas fa-envelope"></i> <a href="mailto:info@bvrit.ac.in">info@bvrit.ac.in</a></p>
+                    <p style="margin-top: 10px;"><i class="fas fa-globe"></i> <a href="https://bvrit.ac.in/mech/" target="_blank" rel="noopener" style="color: rgba(255,255,255,0.8); text-decoration: none;">Mechanical Engineering Dept.</a></p>
                 </div>
 
                 <div class="footer-section">
@@ -587,8 +730,8 @@
                         </div>
                     </div>
                     <p>Department of Mechanical Engineering</p>
-                    <p><i class="fas fa-envelope"></i> <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="7e16111a50131b1d163e1c080c170a501f1d501710">[email&#160;protected]</a></p>
-                    <p><i class="fas fa-envelope"></i> <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="96e0f7e4e3f8b8f7d6f4e0e4ffe2b8f7f5b8fff8">[email&#160;protected]</a></p>
+                    <p><i class="fas fa-envelope"></i> <a href="mailto:hod.mech@bvrit.ac.in">hod.mech@bvrit.ac.in</a></p>
+                    <p><i class="fas fa-envelope"></i> <a href="mailto:varun.a@bvrit.ac.in">varun.a@bvrit.ac.in</a></p>
                     <p><i class="fas fa-phone"></i> +91 9494226711</p>
                 </div>
                 
@@ -598,16 +741,21 @@
                         <img src="hemanth-photo.png" alt="Hemanth Sagar Reddy" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid #ffd700;">
                         <div>
                             <p style="font-size: 1.1rem; margin-bottom: 5px;"><strong>Hemanth Sagar Reddy</strong></p>
-                            <p style="font-size: 0.85rem;">Roll No: 25211A0329</p>
+                            <p style="font-size: 0.85rem;">Student Contributor</p>
                         </div>
                     </div>
                     <p>B.Tech Mechanical Engineering</p>
-                    <p style="margin-top: 8px; font-size: 0.9rem; color: #ffd700;">
-                        <i class="fas fa-code"></i> Developer of CRYSTAVIZ (Experiments 2 &amp; 3)
-                    </p>
                 </div>
             </div>
             
             <div class="footer-bottom">
                 <p>&copy; 2026 B. V. Raju Institute of Technology. All rights reserved.</p>
-                <p style="margin-top: 5px; font-size: 0.85rem;">Developed 
+                <p style="margin-top: 5px; font-size: 0.85rem;">Developed for Material Science &amp; Metallurgy Virtual Laboratory (R25 A72C1).</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/lab-progress.js"></script>
+    <script src="js/navigation.js"></script>
+</body>
+</html>

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 7 - Fe–Fe₃C Phase Diagram Explorer | BVRIT Virtual Lab</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/experiment-shell.css">
+</head>
+<body class="lab-body">
+    <header class="lab-header">
+        <div class="lab-brand">
+            <a href="../index.html" class="lab-logo-link" title="Return to Virtual Lab Homepage"><img src="../bvrit-logo.png" alt="BVRIT Logo"></a>
+            <div>
+                <div class="lab-eyebrow">Unit II · Experiment 7</div>
+                <h1 class="lab-title">Fe–Fe₃C Phase Diagram Explorer</h1>
+            </div>
+        </div>
+        <div class="exp-nav-actions"></div>
+    </header>
+
+    <main class="lab-shell">
+        <aside class="lab-sidebar">
+            <div class="lab-card">
+                <div class="lab-card-title"><span>Alloy Presets</span> <i class="fas fa-industry"></i></div>
+                <div class="preset-grid">
+                    <button class="preset-btn" onclick="sim.setPoint(0.40, 700, this)">0.40% C (Hypo Steel)</button>
+                    <button class="preset-btn active" onclick="sim.setPoint(0.76, 700, this)">0.76% C (Eutectoid)</button>
+                    <button class="preset-btn" onclick="sim.setPoint(1.20, 700, this)">1.20% C (Hyper Steel)</button>
+                    <button class="preset-btn" onclick="sim.setPoint(4.30, 1100, this)">4.30% C (Eutectic Cast Iron)</button>
+                </div>
+            </div>
+
+            <div class="lab-card">
+                <div class="lab-card-title"><span>Carbon &amp; Temperature</span> <i class="fas fa-sliders-h"></i></div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Carbon Content (wt% C)</span><span class="ctrl-val" id="val-C">0.76%</span></div>
+                    <input type="range" class="lab-range" id="rng-C" min="0.02" max="6.67" step="0.02" value="0.76" oninput="sim.update()">
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Temperature (T)</span><span class="ctrl-val" id="val-T">700 °C</span></div>
+                    <input type="range" class="lab-range" id="rng-T" min="400" max="1580" step="5" value="700" oninput="sim.update()">
+                </div>
+                <div class="formula-box">
+                    <strong>3 Invariant Reactions:</strong><br>
+                    • Peritectic (1493°C, 0.16% C): δ + L → γ<br>
+                    • Eutectic (1147°C, 4.30% C): L → γ + Fe₃C<br>
+                    • Eutectoid (727°C, 0.76% C): γ → α + Fe₃C
+                </div>
+            </div>
+        </aside>
+
+        <section class="lab-main">
+            <div class="overview-banner">
+                <span class="ov-label"><i class="fas fa-bullseye"></i> Experiment Overview &amp; Objective</span>
+                <p>Explore the Iron–Iron Carbide (Fe–Fe₃C) equilibrium diagram across steels (0–2.14% C) and cast irons (2.14–6.67% C). Click any state point to inspect invariant reactions, phase compositions, and microconstituent fractions.</p>
+            </div>
+            <div class="metrics-grid" id="metrics-grid"></div>
+
+            <div class="lab-card stage-card">
+                <div class="stage-header">
+                    <div>
+                        <h2>Iron–Iron Carbide (Fe–Fe₃C) Equilibrium Diagram &amp; Microstructure</h2>
+                        <p>Click or drag anywhere on the Fe–Fe₃C diagram to inspect phases, invariant reactions, and microconstituents.</p>
+                    </div>
+                </div>
+                <div class="canvas-grid-2">
+                    <div class="canvas-frame"><canvas id="feCanvas" width="600" height="410" style="cursor:crosshair;"></canvas></div>
+                    <div class="canvas-frame"><canvas id="microCanvas" width="460" height="410"></canvas></div>
+                </div>
+            </div>
+
+            <div class="theory-grid">
+                <div class="theory-box">
+                    <h4><i class="fas fa-cubes"></i> Key Phases in Fe–Fe₃C</h4>
+                    <ul>
+                        <li><strong>α-Ferrite (BCC):</strong> Soft, ductile, magnetic below 768°C; max 0.022 wt% C at 727°C.</li>
+                        <li><strong>γ-Austenite (FCC):</strong> Non-magnetic, high carbon solubility (up to 2.14 wt% C at 1147°C).</li>
+                        <li><strong>Fe₃C (Cementite):</strong> Hard, brittle intermetallic carbide at 6.67 wt% C.</li>
+                    </ul>
+                </div>
+                <div class="theory-box">
+                    <h4><i class="fas fa-layer-group"></i> Microconstituents</h4>
+                    <p><strong>Pearlite</strong> is the lamellar alternating structure of α-ferrite + Fe₃C formed at 0.76 wt% C below 727°C. <strong>Ledeburite</strong> (γ + Fe₃C eutectic) forms in cast irons (&gt;2.14 wt% C) below 1147°C.</p>
+                </div>
+            </div>
+
+            <div id="quiz-container"></div>
+        </section>
+    </main>
+
+    <script src="../js/lab-progress.js"></script>
+    <script>
+    class FeCSim {
+        constructor() {
+            this.feCvs = document.getElementById('feCanvas');
+            this.microCvs = document.getElementById('microCanvas');
+            this.pad = { l: 56, r: 24, t: 28, b: 46 };
+            this.dragging = false;
+            this.bindEvents();
+            this.update();
+        }
+
+        setPoint(c, t, btn) {
+            document.getElementById('rng-C').value = c;
+            document.getElementById('rng-T').value = t;
+            if (btn) {
+                btn.parentElement.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            }
+            this.update();
+        }
+
+        // Simplified accurate piecewise Fe-Fe3C boundaries
+        A3(c) { return 912 - (912 - 727) * (c / 0.76); }                 // 0 <= c <= 0.76
+        Acm(c) { return 727 + (1147 - 727) * ((c - 0.76) / (2.14 - 0.76)); } // 0.76 <= c <= 2.14
+        solidusGamma(c) { return 1493 - (1493 - 1147) * ((c - 0.16) / (2.14 - 0.16)); }
+        liquidus(c) {
+            if (c <= 0.53) return 1538 - (1538 - 1493) * (c / 0.53);
+            if (c <= 4.30) return 1493 - (1493 - 1147) * ((c - 0.53) / (4.30 - 0.53));
+            return 1147 + (1600 - 1147) * ((c - 4.30) / (6.67 - 4.30));
+        }
+
+        bindEvents() {
+            const pick = (e) => {
+                const rect = this.feCvs.getBoundingClientRect();
+                const sx = (e.clientX - rect.left) * (this.feCvs.width / rect.width);
+                const sy = (e.clientY - rect.top) * (this.feCvs.height / rect.height);
+                const pw = this.feCvs.width - this.pad.l - this.pad.r;
+                const ph = this.feCvs.height - this.pad.t - this.pad.b;
+                const c = Math.max(0.02, Math.min(6.67, Math.round((((sx - this.pad.l) / pw) * 6.67) * 50) / 50));
+                const t = Math.max(400, Math.min(1580, Math.round((1600 - ((sy - this.pad.t) / ph) * (1600 - 400)) / 5) * 5));
+                document.getElementById('rng-C').value = c;
+                document.getElementById('rng-T').value = t;
+                document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+                this.update();
+            };
+            this.feCvs.addEventListener('mousedown', e => { this.dragging = true; pick(e); });
+            window.addEventListener('mousemove', e => { if (this.dragging) pick(e); });
+            window.addEventListener('mouseup', () => { this.dragging = false; });
+        }
+
+        classify(C, T) {
+            let alloyClass = C <= 0.022 ? 'Commercially Pure Iron'
+                : C < 0.76 ? 'Hypoeutectoid Steel'
+                : Math.abs(C - 0.76) <= 0.03 ? 'Eutectoid Steel'
+                : C <= 2.14 ? 'Hypereutectoid Steel'
+                : C < 4.30 ? 'Hypoeutectic Cast Iron'
+                : Math.abs(C - 4.30) <= 0.05 ? 'Eutectic Cast Iron'
+                : 'Hypereutectic Cast Iron';
+
+            const Tliq = this.liquidus(C);
+            let region = '', micro = '';
+            if (T >= Tliq) {
+                region = 'Liquid (L)'; micro = 'Molten Fe–C solution';
+            } else if (T >= 1147) {
+                if (C <= 2.14 && T <= this.solidusGamma(C) && T >= (C <= 0.76 ? this.A3(C) : this.Acm(C))) {
+                    region = 'Austenite (γ)'; micro = 'Single-phase FCC grains';
+                } else if (C < 4.30) {
+                    region = 'L + γ (Austenite)'; micro = 'γ dendrites in liquid';
+                } else {
+                    region = 'L + Fe₃C'; micro = 'Primary cementite plates + L';
+                }
+            } else if (T >= 727) {
+                if (C <= 0.022) { region = 'α-Ferrite'; micro = 'Soft BCC grains'; }
+                else if (C <= 0.76 && T < this.A3(C)) { region = 'α + γ'; micro = 'Proeutectoid α + γ'; }
+                else if (C <= 2.14 && T >= (C <= 0.76 ? this.A3(C) : this.Acm(C))) { region = 'Austenite (γ)'; micro = 'Single-phase FCC grains'; }
+                else { region = 'γ + Fe₃C'; micro = C <= 2.14 ? 'γ + proeutectoid Fe₃C' : 'γ + Ledeburite + Fe₃C'; }
+            } else {
+                if (C <= 0.022) { region = 'α-Ferrite'; micro = '100% α-Ferrite'; }
+                else if (C < 0.76) { region = 'α + Fe₃C (α + Pearlite)'; micro = 'Proeutectoid α + Pearlite'; }
+                else if (Math.abs(C - 0.76) <= 0.03) { region = 'α + Fe₃C (100% Pearlite)'; micro = '100% Lamellar Pearlite'; }
+                else if (C <= 2.14) { region = 'α + Fe₃C (Pearlite + Fe₃C)'; micro = 'Pearlite + grain-boundary Fe₃C'; }
+                else { region = 'α + Fe₃C (Cast Iron)'; micro = 'Pearlite + Transformed Ledeburite'; }
+            }
+
+            // Total phase fractions below 727°C
+            let wAlpha = 0, wFe3C = 0;
+            if (T < 727 && C >= 0.022) {
+                wAlpha = ((6.67 - C) / (6.67 - 0.022)) * 100;
+                wFe3C = 100 - wAlpha;
+            }
+            return { alloyClass, region, micro, wAlpha, wFe3C };
+        }
+
+        update() {
+            const C = parseFloat(document.getElementById('rng-C').value);
+            const T = parseFloat(document.getElementById('rng-T').value);
+            document.getElementById('val-C').textContent = C.toFixed(2) + '%';
+            document.getElementById('val-T').textContent = T + ' °C';
+
+            const info = this.classify(C, T);
+            let phaseNote = 'Above eutectoid (727°C)';
+            if (T < 727 && C >= 0.022) {
+                if (C < 0.76) {
+                    const proA = ((0.76 - C) / (0.76 - 0.022)) * 100;
+                    phaseNote = `Proeutectoid α: ${proA.toFixed(0)}% · Pearlite: ${(100 - proA).toFixed(0)}%`;
+                } else if (C <= 2.14) {
+                    const pearl = ((6.67 - C) / (6.67 - 0.76)) * 100;
+                    phaseNote = `Pearlite: ${pearl.toFixed(0)}% · Proeutectoid Fe₃C: ${(100 - pearl).toFixed(0)}%`;
+                } else {
+                    phaseNote = `α: ${info.wAlpha.toFixed(1)}% · Fe₃C: ${info.wFe3C.toFixed(1)}%`;
+                }
+            }
+
+            document.getElementById('metrics-grid').innerHTML = `
+                <div class="metric-card"><div class="metric-label">Alloy Classification</div><div class="metric-value" style="font-size:0.96rem;">${info.alloyClass}</div><div class="metric-sub">${C.toFixed(2)} wt% Carbon</div></div>
+                <div class="metric-card"><div class="metric-label">Equilibrium Phases</div><div class="metric-value" style="font-size:0.96rem;">${info.region}</div><div class="metric-sub">${phaseNote}</div></div>
+                <div class="metric-card"><div class="metric-label">Microconstituents</div><div class="metric-value" style="font-size:0.92rem;">${info.micro}</div><div class="metric-sub">At T = ${T} °C</div></div>
+                <div class="metric-card"><div class="metric-label">Critical Temps</div><div class="metric-value">A₁ = 727 °C</div><div class="metric-sub">Eutectic = 1147 °C</div></div>
+            `;
+
+            this.drawFeDiagram(C, T);
+            this.drawMicrostructure(C, T, info);
+        }
+
+        drawFeDiagram(C, T) {
+            const ctx = this.feCvs.getContext('2d');
+            const W = this.feCvs.width, H = this.feCvs.height;
+            const pad = this.pad;
+            const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+            const mapX = c => pad.l + (c / 6.67) * pw;
+            const mapY = t => pad.t + ph - ((t - 400) / (1600 - 400)) * ph;
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', grid: 'rgba(255,255,255,0.16)', axis: '#9ca3af', text: '#fff', muted: '#cbd5e1' };
+
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, W, H);
+
+            // Grid
+            ctx.strokeStyle = tc.grid; ctx.lineWidth = 1;
+            [0, 0.76, 2.14, 4.30, 6.67].forEach(c => {
+                const x = mapX(c);
+                ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+                ctx.fillStyle = tc.muted; ctx.font = '600 11px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'center';
+                ctx.fillText(c.toFixed(2), x, pad.t + ph + 16);
+            });
+            [500, 727, 912, 1147, 1493].forEach(t => {
+                const y = mapY(t);
+                ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+                ctx.fillStyle = tc.muted; ctx.font = '600 11px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'right';
+                ctx.fillText(t + '°', pad.l - 6, y + 4);
+            });
+
+            // Liquidus
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let c = 0; c <= 6.67; c += 0.05) {
+                const x = mapX(c), y = mapY(this.liquidus(c));
+                if (c === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // γ solidus + Acm + A3 + Eutectoid + Eutectic lines
+            ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(mapX(0), mapY(912));
+            ctx.lineTo(mapX(0.76), mapY(727));
+            ctx.lineTo(mapX(2.14), mapY(1147));
+            ctx.lineTo(mapX(0.16), mapY(1493));
+            ctx.lineTo(mapX(0), mapY(1394));
+            ctx.stroke();
+
+            // Eutectic (1147°C) & Eutectoid (727°C) horizontals
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.moveTo(mapX(2.14), mapY(1147)); ctx.lineTo(mapX(6.67), mapY(1147)); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(mapX(0.022), mapY(727)); ctx.lineTo(mapX(6.67), mapY(727)); ctx.stroke();
+
+            // α region boundary
+            ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(mapX(0), mapY(912)); ctx.lineTo(mapX(0.022), mapY(727)); ctx.lineTo(mapX(0.008), mapY(400)); ctx.stroke();
+
+            // Region labels
+            ctx.font = '700 11px Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillStyle = '#38bdf8'; ctx.fillText('Liquid (L)', mapX(2.8), mapY(1480));
+            ctx.fillStyle = '#34d399'; ctx.fillText('γ (Austenite)', mapX(1.05), mapY(1020));
+            ctx.fillStyle = '#fbbf24'; ctx.fillText('L + γ', mapX(2.6), mapY(1250));
+            ctx.fillText('γ + Fe₃C', mapX(3.8), mapY(940));
+            ctx.fillStyle = '#e2e8f0'; ctx.fillText('α + Fe₃C (Pearlite / Cast Iron)', mapX(3.4), mapY(560));
+
+            // Point marker
+            const px = mapX(C), py = mapY(T);
+            ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.setLineDash([4,4]);
+            ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + ph); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(pad.l + pw, py); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2);
+            ctx.fillStyle = '#fb7185'; ctx.fill();
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+            ctx.fillStyle = '#cbd5e1'; ctx.font = '600 11px Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillText('Weight Percent Carbon (wt% C → 6.67% Fe₃C)', pad.l + pw / 2, H - 10);
+        }
+
+        drawMicrostructure(C, T, info) {
+            const ctx = this.microCvs.getContext('2d');
+            const W = this.microCvs.width, H = this.microCvs.height;
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', text: '#fff', muted: '#cbd5e1' };
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, W, H);
+
+            const cx = W / 2, cy = H / 2 - 12, R = 135;
+            ctx.save();
+            ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+
+            if (info.region.startsWith('Liquid')) {
+                ctx.fillStyle = '#1e3a5f'; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+            } else if (info.region === 'Austenite (γ)' || info.region === 'α-Ferrite') {
+                ctx.fillStyle = info.region === 'Austenite (γ)' ? '#164e63' : '#1e293b';
+                ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+                ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+                for (let i = -2; i <= 2; i++) {
+                    ctx.beginPath(); ctx.moveTo(cx - R, cy + i * 52); ctx.lineTo(cx + R, cy + i * 52 + 28); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(cx + i * 54, cy - R); ctx.lineTo(cx + i * 54 - 22, cy + R); ctx.stroke();
+                }
+            } else if (info.region === 'α + γ') {
+                ctx.fillStyle = '#164e63'; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+                ctx.fillStyle = '#cbd5e1';
+                [[-62,-44],[52,-50],[0,54],[-48,46],[62,38]].forEach(([dx, dy]) => {
+                    ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 28, 0, Math.PI * 2); ctx.fill();
+                });
+            } else if (info.region.startsWith('L +')) {
+                ctx.fillStyle = '#1e3a5f'; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+                ctx.fillStyle = info.region.includes('γ') ? '#38bdf8' : '#fbbf24';
+                for (let i = 0; i < 6; i++) {
+                    const a = i * Math.PI / 3;
+                    ctx.beginPath(); ctx.ellipse(cx + Math.cos(a)*55, cy + Math.sin(a)*55, 30, 14, a, 0, Math.PI * 2); ctx.fill();
+                }
+            } else if (info.region === 'γ + Fe₃C') {
+                ctx.fillStyle = '#164e63'; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+                ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(cx - R, cy - 30); ctx.lineTo(cx, cy); ctx.lineTo(cx + R, cy - 35);
+                ctx.moveTo(cx, cy); ctx.lineTo(cx - 18, cy + R); ctx.stroke();
+            } else if (T < 727 && C <= 2.14) {
+                // Steel: Ferrite / Pearlite / Cementite network
+                ctx.fillStyle = '#0f172a'; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+                for (let x = cx - R; x < cx + R; x += 12) {
+                    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
+                    ctx.beginPath(); ctx.moveTo(x, cy - R); ctx.lineTo(x + 25, cy + R); ctx.stroke();
+                }
+                if (C < 0.76) {
+                    const ratio = (0.76 - C) / 0.74;
+                    ctx.fillStyle = '#e2e8f0';
+                    [[-60,-50],[50,-40],[0,55],[-55,45],[65,40]].forEach(([dx, dy]) => {
+                        ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 22 + ratio * 34, 0, Math.PI * 2); ctx.fill();
+                    });
+                } else if (C > 0.78) {
+                    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4 + (C - 0.76) * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - R, cy - 30); ctx.lineTo(cx, cy - 10); ctx.lineTo(cx + R, cy - 45);
+                    ctx.moveTo(cx, cy - 10); ctx.lineTo(cx - 20, cy + R);
+                    ctx.stroke();
+                }
+            } else {
+                // Cast iron (Pearlite + Ledeburite / Cementite plates)
+                ctx.fillStyle = '#1e293b'; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+                ctx.fillStyle = '#fbbf24';
+                for (let i = 0; i < 18; i++) {
+                    const rx = cx - 100 + ((i * 53) % 200);
+                    const ry = cy - 100 + ((i * 89) % 200);
+                    ctx.beginPath(); ctx.ellipse(rx, ry, 18, 6, i * 0.6, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            ctx.restore();
+
+            ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc'; ctx.font = '700 12px Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillText('Simulated Microstructure', cx, 26);
+            ctx.fillStyle = '#00c9a7'; ctx.font = '600 11px Consolas, monospace';
+            ctx.fillText(info.micro, cx, H - 14);
+        }
+    }
+
+    const sim = new FeCSim();
+    LabProgress.mountExperimentNav(7);
+    window.addEventListener('labthemechange', () => sim.update());
+    LabProgress.mountQuiz('quiz-container', 7, [
+        {
+            q: 'At what carbon composition and temperature does the eutectoid reaction (γ → α + Fe₃C) occur?',
+            options: ['0.76 wt% C at 727 °C', '4.30 wt% C at 1147 °C', '2.14 wt% C at 912 °C'],
+            answer: 0,
+            explain: 'Austenite (0.76 wt% C) transforms to Pearlite (α + Fe₃C) at 727 °C.'
+        },
+        {
+            q: 'What is the maximum carbon composition separating Steels from Cast Irons on the Fe–Fe₃C diagram?',
+            options: ['0.76 wt% C', '2.14 wt% C', '6.67 wt% C'],
+            answer: 1,
+            explain: 'Steels contain up to 2.14 wt% C (max solubility in austenite), while cast irons exceed 2.14 wt% C.'
+        }
+    ]);
+    </script>
+</body>
+</html>

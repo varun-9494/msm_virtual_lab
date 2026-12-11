@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 6 - Binary Phase Diagram Tool | BVRIT Virtual Lab</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/experiment-shell.css">
+</head>
+<body class="lab-body">
+    <header class="lab-header">
+        <div class="lab-brand">
+            <a href="../index.html" class="lab-logo-link" title="Return to Virtual Lab Homepage"><img src="../bvrit-logo.png" alt="BVRIT Logo"></a>
+            <div>
+                <div class="lab-eyebrow">Unit II · Experiment 6</div>
+                <h1 class="lab-title">Binary Phase Diagram Tool</h1>
+            </div>
+        </div>
+        <div class="exp-nav-actions"></div>
+    </header>
+
+    <main class="lab-shell">
+        <aside class="lab-sidebar">
+            <div class="lab-card">
+                <div class="lab-card-title"><span>Diagram System</span> <i class="fas fa-project-diagram"></i></div>
+                <div class="preset-grid">
+                    <button class="preset-btn active" data-sys="isomorphous" onclick="sim.setSystem('isomorphous', this)">Isomorphous (Cu–Ni)</button>
+                    <button class="preset-btn" data-sys="eutectic" onclick="sim.setSystem('eutectic', this)">Eutectic (A–B)</button>
+                </div>
+            </div>
+
+            <div class="lab-card">
+                <div class="lab-card-title"><span>State Point (C₀, T)</span> <i class="fas fa-crosshairs"></i></div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Composition (C₀ wt% B)</span><span class="ctrl-val" id="val-C">40 wt%</span></div>
+                    <input type="range" class="lab-range" id="rng-C" min="0" max="100" step="1" value="40" oninput="sim.update()">
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Temperature (T)</span><span class="ctrl-val" id="val-T">1260 °C</span></div>
+                    <input type="range" class="lab-range" id="rng-T" min="950" max="1520" step="5" value="1260" oninput="sim.update()">
+                </div>
+                <div class="ctrl-block">
+                    <div class="ctrl-label-row"><span>Tip</span></div>
+                    <p style="font-size:0.8rem; color:var(--lab-muted);">Click or drag directly on the phase diagram canvas to move the state point (C₀, T).</p>
+                </div>
+                <div class="formula-box">
+                    Gibbs Phase Rule (1 atm):<br>
+                    P + F = C + 1 → F = 3 − P
+                </div>
+            </div>
+        </aside>
+
+        <section class="lab-main">
+            <div class="overview-banner">
+                <span class="ov-label"><i class="fas fa-bullseye"></i> Experiment Overview &amp; Objective</span>
+                <p>Interactive binary phase diagram explorer for Isomorphous (complete solubility) and Eutectic (partial solubility) systems. Track phase fields, Gibbs degrees of freedom (F = C − P + 1), and solidification cooling curves.</p>
+            </div>
+            <div class="metrics-grid" id="metrics-grid"></div>
+
+            <div class="lab-card stage-card">
+                <div class="stage-header">
+                    <div>
+                        <h2 id="stage-title">Isomorphous Binary Phase Diagram (Cu–Ni)</h2>
+                        <p id="stage-sub">Inspect liquidus, solidus, solvus boundaries, cooling curve arrests, and degrees of freedom.</p>
+                    </div>
+                </div>
+                <div class="canvas-grid-2">
+                    <div class="canvas-frame"><canvas id="phaseCanvas" width="560" height="390" style="cursor:crosshair;"></canvas></div>
+                    <div class="canvas-frame"><canvas id="coolCanvas" width="520" height="390"></canvas></div>
+                </div>
+            </div>
+
+            <div class="theory-grid">
+                <div class="theory-box">
+                    <h4><i class="fas fa-book-open"></i> Reading a Binary Phase Diagram</h4>
+                    <ul>
+                        <li><strong>Liquidus line:</strong> Temperature above which the alloy is completely liquid (L).</li>
+                        <li><strong>Solidus line:</strong> Temperature below which the alloy is completely solid.</li>
+                        <li><strong>Two-phase region:</strong> Between liquidus and solidus (or below solvus), two phases coexist in equilibrium.</li>
+                    </ul>
+                </div>
+                <div class="theory-box">
+                    <h4><i class="fas fa-thermometer-half"></i> Cooling Curve Signatures</h4>
+                    <p>During cooling across a two-phase field (L + α), latent heat slows the cooling rate (slope change). At an <strong>invariant eutectic reaction</strong> (L → α + β), temperature stays constant (<em>thermal arrest plateau</em>, F = 0) until solidification completes.</p>
+                </div>
+            </div>
+
+            <div id="quiz-container"></div>
+        </section>
+    </main>
+
+    <script src="../js/lab-progress.js"></script>
+    <script>
+    class BinaryPhaseSim {
+        constructor() {
+            this.sys = 'isomorphous';
+            this.phaseCvs = document.getElementById('phaseCanvas');
+            this.coolCvs = document.getElementById('coolCanvas');
+            this.pad = { l: 58, r: 24, t: 32, b: 48 };
+            this.dragging = false;
+            this.bindCanvas();
+            this.update();
+        }
+
+        setSystem(sys, btn) {
+            this.sys = sys;
+            btn.parentElement.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const rngT = document.getElementById('rng-T');
+            if (sys === 'isomorphous') {
+                rngT.min = 950; rngT.max = 1520; rngT.value = 1260;
+                document.getElementById('rng-C').value = 40;
+            } else {
+                rngT.min = 100; rngT.max = 1100; rngT.value = 500;
+                document.getElementById('rng-C').value = 35;
+            }
+            this.update();
+        }
+
+        // System thermodynamics models
+        isoLiquidus(c) {
+            const x = c / 100;
+            return 1085 + (1455 - 1085) * (0.45 * x + 0.55 * Math.pow(x, 0.72));
+        }
+        isoSolidus(c) {
+            const x = c / 100;
+            return 1085 + (1455 - 1085) * (0.3 * x + 0.7 * Math.pow(x, 1.38));
+        }
+
+        eutCurves(c) {
+            // Generic eutectic system: TmA=960, TmB=800, TE=450 at CE=55, alphaMax=15, betaMin=88
+            const TmA = 960, TmB = 800, TE = 450, CE = 55, aMax = 15, bMin = 88;
+            let liq;
+            if (c <= CE) liq = TmA - (TmA - TE) * Math.pow(c / CE, 1.15);
+            else liq = TmB - (TmB - TE) * Math.pow((100 - c) / (100 - CE), 1.15);
+
+            let sol;
+            if (c <= aMax) sol = TmA - (TmA - TE) * (c / aMax);
+            else if (c >= bMin) sol = TmB - (TmB - TE) * ((100 - c) / (100 - bMin));
+            else sol = TE;
+
+            const solvLeft = (T) => aMax * Math.max(0.15, (T - 100) / (TE - 100));
+            const solvRight = (T) => 100 - (100 - bMin) * Math.max(0.15, (T - 100) / (TE - 100));
+            return { TmA, TmB, TE, CE, aMax, bMin, liq, sol, solvLeft, solvRight };
+        }
+
+        bindCanvas() {
+            const pick = (e) => {
+                const rect = this.phaseCvs.getBoundingClientRect();
+                const sx = (e.clientX - rect.left) * (this.phaseCvs.width / rect.width);
+                const sy = (e.clientY - rect.top) * (this.phaseCvs.height / rect.height);
+                const pw = this.phaseCvs.width - this.pad.l - this.pad.r;
+                const ph = this.phaseCvs.height - this.pad.t - this.pad.b;
+                const rngT = document.getElementById('rng-T');
+                const tMin = parseFloat(rngT.min), tMax = parseFloat(rngT.max);
+                const c = Math.max(0, Math.min(100, Math.round(((sx - this.pad.l) / pw) * 100)));
+                const t = Math.max(tMin, Math.min(tMax, Math.round((tMax - ((sy - this.pad.t) / ph) * (tMax - tMin)) / 5) * 5));
+                document.getElementById('rng-C').value = c;
+                rngT.value = t;
+                this.update();
+            };
+            this.phaseCvs.addEventListener('mousedown', e => { this.dragging = true; pick(e); });
+            window.addEventListener('mousemove', e => { if (this.dragging) pick(e); });
+            window.addEventListener('mouseup', () => { this.dragging = false; });
+        }
+
+        update() {
+            const C = parseFloat(document.getElementById('rng-C').value);
+            const T = parseFloat(document.getElementById('rng-T').value);
+            document.getElementById('val-C').textContent = C + ' wt%';
+            document.getElementById('val-T').textContent = T + ' °C';
+
+            let region = '', phases = 1, compInfo = '';
+            if (this.sys === 'isomorphous') {
+                document.getElementById('stage-title').textContent = 'Isomorphous Binary Phase Diagram (Cu–Ni)';
+                document.getElementById('stage-sub').textContent = 'Complete solid solubility across 0–100 wt% Ni; single-phase α solid solution below solidus.';
+                const Tliq = this.isoLiquidus(C);
+                const Tsol = this.isoSolidus(C);
+                if (T > Tliq) {
+                    region = 'Liquid (L)'; phases = 1; compInfo = `C_L = ${C}% Ni`;
+                } else if (T < Tsol) {
+                    region = 'Solid Solution (α)'; phases = 1; compInfo = `C_α = ${C}% Ni`;
+                } else {
+                    region = 'Two-Phase (L + α)'; phases = 2;
+                    compInfo = `T_liq = ${Tliq.toFixed(0)}°C, T_sol = ${Tsol.toFixed(0)}°C`;
+                }
+            } else {
+                document.getElementById('stage-title').textContent = 'Binary Eutectic Phase Diagram (A–B System)';
+                document.getElementById('stage-sub').textContent = 'Limited terminal solid solutions α and β with an invariant eutectic reaction L → α + β at 450 °C.';
+                const e = this.eutCurves(C);
+                if (T > e.liq) { region = 'Liquid (L)'; phases = 1; compInfo = `C_L = ${C}% B`; }
+                else if (T >= e.TE) {
+                    if (C <= e.aMax && T <= e.sol) { region = 'Solid (α)'; phases = 1; compInfo = `C_α = ${C}% B`; }
+                    else if (C >= e.bMin && T <= e.sol) { region = 'Solid (β)'; phases = 1; compInfo = `C_β = ${C}% B`; }
+                    else if (C < e.CE) { region = 'Two-Phase (L + α)'; phases = 2; compInfo = 'Primary α + Liquid'; }
+                    else { region = 'Two-Phase (L + β)'; phases = 2; compInfo = 'Primary β + Liquid'; }
+                } else {
+                    const cA = e.solvLeft(T), cB = e.solvRight(T);
+                    if (C <= cA) { region = 'Solid (α)'; phases = 1; compInfo = `Single phase α (solvus ${cA.toFixed(1)}%)`; }
+                    else if (C >= cB) { region = 'Solid (β)'; phases = 1; compInfo = `Single phase β (solvus ${cB.toFixed(1)}%)`; }
+                    else { region = 'Two-Phase (α + β)'; phases = 2; compInfo = C < e.CE ? 'Proeutectic α + Eutectic' : C > e.CE ? 'Proeutectic β + Eutectic' : '100% Lamellar Eutectic'; }
+                }
+            }
+
+            const F = 3 - phases;
+            document.getElementById('metrics-grid').innerHTML = `
+                <div class="metric-card"><div class="metric-label">Equilibrium Region</div><div class="metric-value" style="font-size:1.02rem;">${region}</div><div class="metric-sub">${compInfo}</div></div>
+                <div class="metric-card"><div class="metric-label">Phases Present (P)</div><div class="metric-value">${phases}</div><div class="metric-sub">C = 2 components</div></div>
+                <div class="metric-card"><div class="metric-label">Degrees of Freedom (F)</div><div class="metric-value">${F}</div><div class="metric-sub">F = C − P + 1 (at 1 atm)</div></div>
+                <div class="metric-card"><div class="metric-label">State Point</div><div class="metric-value">${C} wt% / ${T}°C</div><div class="metric-sub">Drag point on diagram</div></div>
+            `;
+
+            this.drawPhaseDiagram(C, T);
+            this.drawCoolingCurve(C, T);
+        }
+
+        drawPhaseDiagram(C, T) {
+            const ctx = this.phaseCvs.getContext('2d');
+            const W = this.phaseCvs.width, H = this.phaseCvs.height;
+            const pad = this.pad;
+            const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+            const rngT = document.getElementById('rng-T');
+            const tMin = parseFloat(rngT.min), tMax = parseFloat(rngT.max);
+            const mapX = c => pad.l + (c / 100) * pw;
+            const mapY = t => pad.t + ph - ((t - tMin) / (tMax - tMin)) * ph;
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', grid: 'rgba(255,255,255,0.16)', axis: '#9ca3af', text: '#fff', muted: '#cbd5e1' };
+
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg;
+            ctx.fillRect(0, 0, W, H);
+
+            // Grid
+            ctx.strokeStyle = tc.grid;
+            ctx.lineWidth = 1;
+            for (let c = 0; c <= 100; c += 20) {
+                const x = mapX(c);
+                ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+                ctx.fillStyle = tc.muted; ctx.font = '600 11px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'center';
+                ctx.fillText(c + '%', x, pad.t + ph + 17);
+            }
+            const tStep = this.sys === 'isomorphous' ? 100 : 200;
+            for (let t = Math.ceil(tMin / tStep) * tStep; t <= tMax; t += tStep) {
+                const y = mapY(t);
+                ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+                ctx.fillStyle = tc.muted; ctx.font = '600 11px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'right';
+                ctx.fillText(t + '°', pad.l - 6, y + 4);
+            }
+
+            if (this.sys === 'isomorphous') {
+                // Liquidus
+                ctx.beginPath();
+                for (let c = 0; c <= 100; c += 2) {
+                    const x = mapX(c), y = mapY(this.isoLiquidus(c));
+                    if (c === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.stroke();
+
+                // Solidus
+                ctx.beginPath();
+                for (let c = 0; c <= 100; c += 2) {
+                    const x = mapX(c), y = mapY(this.isoSolidus(c));
+                    if (c === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5; ctx.stroke();
+
+                ctx.font = '700 13px Consolas, monospace'; ctx.textAlign = 'center';
+                ctx.fillStyle = '#38bdf8'; ctx.fillText('L (Liquid)', mapX(45), mapY(1440));
+                ctx.fillStyle = '#fbbf24'; ctx.fillText('L + α', mapX(50), mapY(1285));
+                ctx.fillStyle = '#34d399'; ctx.fillText('α (Solid Solution)', mapX(55), mapY(1050));
+            } else {
+                const e = this.eutCurves(0);
+                // Liquidus left & right
+                ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                for (let c = 0; c <= e.CE; c += 1) {
+                    const y = mapY(this.eutCurves(c).liq);
+                    if (c === 0) ctx.moveTo(mapX(c), y); else ctx.lineTo(mapX(c), y);
+                }
+                for (let c = e.CE; c <= 100; c += 1) {
+                    ctx.lineTo(mapX(c), mapY(this.eutCurves(c).liq));
+                }
+                ctx.stroke();
+
+                // Solidus + Eutectic horizontal
+                ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(mapX(0), mapY(e.TmA));
+                ctx.lineTo(mapX(e.aMax), mapY(e.TE));
+                ctx.lineTo(mapX(e.bMin), mapY(e.TE));
+                ctx.lineTo(mapX(100), mapY(e.TmB));
+                ctx.stroke();
+
+                // Solvus lines
+                ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(mapX(e.aMax), mapY(e.TE));
+                ctx.lineTo(mapX(e.solvLeft(100)), mapY(100));
+                ctx.moveTo(mapX(e.bMin), mapY(e.TE));
+                ctx.lineTo(mapX(e.solvRight(100)), mapY(100));
+                ctx.stroke();
+
+                ctx.font = '700 12px Consolas, monospace'; ctx.textAlign = 'center';
+                ctx.fillStyle = '#38bdf8'; ctx.fillText('Liquid (L)', mapX(50), mapY(930));
+                ctx.fillStyle = '#34d399'; ctx.fillText('α', mapX(6), mapY(460));
+                ctx.fillStyle = '#34d399'; ctx.fillText('β', mapX(95), mapY(460));
+                ctx.fillStyle = '#fbbf24'; ctx.fillText('L + α', mapX(22), mapY(620));
+                ctx.fillText('L + β', mapX(82), mapY(580));
+                ctx.fillStyle = '#e2e8f0'; ctx.fillText('α + β', mapX(52), mapY(270));
+            }
+
+            // Crosshair for (C, T)
+            const px = mapX(C), py = mapY(T);
+            ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + ph); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(pad.l + pw, py); ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2);
+            ctx.fillStyle = '#fb7185'; ctx.fill();
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+            // Axis titles
+            ctx.fillStyle = '#cbd5e1'; ctx.font = '600 11px Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillText('Composition (wt% B)', pad.l + pw / 2, H - 10);
+            ctx.save(); ctx.translate(15, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+            ctx.fillText('Temperature (°C)', 0, 0); ctx.restore();
+        }
+
+        drawCoolingCurve(C, T) {
+            const ctx = this.coolCvs.getContext('2d');
+            const W = this.coolCvs.width, H = this.coolCvs.height;
+            const pad = this.pad;
+            const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+            const rngT = document.getElementById('rng-T');
+            const tMin = parseFloat(rngT.min), tMax = parseFloat(rngT.max);
+            const mapX = u => pad.l + u * pw;
+            const mapY = t => pad.t + ph - ((t - tMin) / (tMax - tMin)) * ph;
+            const tc = window.LabTheme ? LabTheme.colors() : { bg: '#000', grid: 'rgba(255,255,255,0.16)', axis: '#9ca3af', text: '#fff', muted: '#cbd5e1' };
+
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = tc.bg;
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.strokeStyle = tc.axis; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
+
+            ctx.fillStyle = tc.text; ctx.font = '700 12px JetBrains Mono, Consolas, monospace'; ctx.textAlign = 'center';
+            ctx.fillText(`Cooling Curve @ C₀ = ${C} wt%`, pad.l + pw / 2, 20);
+            ctx.fillStyle = tc.muted;
+            ctx.fillText('Cooling Time →', pad.l + pw / 2, H - 10);
+
+            // Build piecewise cooling path
+            let pts = [];
+            if (this.sys === 'isomorphous') {
+                const Tliq = this.isoLiquidus(C);
+                const Tsol = this.isoSolidus(C);
+                if (Math.abs(Tliq - Tsol) < 5) {
+                    pts = [[0, tMax], [0.35, Tliq], [0.62, Tliq], [1.0, tMin]];
+                } else {
+                    pts = [[0, tMax], [0.28, Tliq], [0.72, Tsol], [1.0, tMin]];
+                }
+            } else {
+                const e = this.eutCurves(C);
+                if (Math.abs(C - e.CE) <= 2) {
+                    pts = [[0, tMax], [0.32, e.TE], [0.68, e.TE], [1.0, tMin]];
+                } else if (C <= e.aMax || C >= e.bMin) {
+                    pts = [[0, tMax], [0.28, e.liq], [0.62, e.sol], [1.0, tMin]];
+                } else {
+                    pts = [[0, tMax], [0.22, e.liq], [0.46, e.TE], [0.74, e.TE], [1.0, tMin]];
+                }
+            }
+
+            ctx.beginPath();
+            pts.forEach(([u, temp], idx) => {
+                const x = mapX(u), y = mapY(temp);
+                if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = '#00c9a7';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Current T horizontal marker
+            const curY = mapY(T);
+            ctx.strokeStyle = 'rgba(251, 113, 133, 0.7)';
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath(); ctx.moveTo(pad.l, curY); ctx.lineTo(pad.l + pw, curY); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#fb7185'; ctx.textAlign = 'left'; ctx.font = '600 10px Consolas, monospace';
+            ctx.fillText(`Current T = ${T} °C`, pad.l + 10, curY - 6);
+        }
+    }
+
+    const sim = new BinaryPhaseSim();
+    LabProgress.mountExperimentNav(6);
+    window.addEventListener('labthemechange', () => sim.update());
+    LabProgress.mountQuiz('quiz-container', 6, [
+        {
+            q: 'In a binary alloy at constant pressure (1 atm), how many degrees of freedom F exist during an invariant eutectic reaction L → α + β (3 phases)?',
+            options: ['F = 2', 'F = 1', 'F = 0 (thermal arrest plateau)'],
+            answer: 2,
+            explain: 'By the condensed Gibbs phase rule F = C − P + 1 = 2 − 3 + 1 = 0, so T stays constant until transformation finishes.'
+        },
+        {
+            q: 'Which boundary separates the single-phase liquid (L) region from the two-phase (L + α) mushy zone?',
+            options: ['Solidus', 'Liquidus', 'Solvus'],
+            answer: 1,
+            explain: 'The liquidus line marks the onset of solidification upon cooling.'
+        }
+    ]);
+    </script>
+</body>
+</html>

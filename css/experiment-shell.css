@@ -1,0 +1,659 @@
+/* ============================================================
+   BVRIT Virtual Lab — Unified Projector-Ready Experiment Shell
+   Default Theme: Pure Black (#000000) | Comparison: Navy Blue
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap');
+
+:root,
+[data-theme="black"] {
+    --lab-bg: #000000;
+    --lab-bg-grad: #000000;
+    --lab-surface: #0a0a0c;
+    --lab-card: #0e0e12;
+    --lab-metric: #060608;
+    --lab-canvas-bg: #000000;
+    --lab-header-bg: rgba(0, 0, 0, 0.96);
+    --lab-subbar-bg: #08080a;
+    --lab-border: rgba(255, 255, 255, 0.2);
+    --lab-text: #ffffff;
+    --lab-body: #e5e7eb;
+    --lab-muted: #b8c2cc;
+    --lab-accent: #00e0b8;
+    --lab-blue: #38bdf8;
+    --lab-amber: #fbbf24;
+    --lab-red: #fb7185;
+    --lab-green: #34d399;
+    --lab-purple: #c084fc;
+}
+
+[data-theme="navy"] {
+    --lab-bg: #070d19;
+    --lab-bg-grad:
+        radial-gradient(circle at 12% 10%, rgba(0, 201, 167, 0.11), transparent 32%),
+        radial-gradient(circle at 88% 90%, rgba(56, 189, 248, 0.10), transparent 34%),
+        #070d19;
+    --lab-surface: #0e1729;
+    --lab-card: rgba(18, 29, 51, 0.92);
+    --lab-metric: rgba(8, 15, 29, 0.85);
+    --lab-canvas-bg: #070f1e;
+    --lab-header-bg: rgba(6, 11, 22, 0.94);
+    --lab-subbar-bg: rgba(11, 18, 34, 0.95);
+    --lab-border: rgba(148, 163, 184, 0.22);
+    --lab-text: #f8fafc;
+    --lab-body: #dce4ee;
+    --lab-muted: #a3b3c6;
+    --lab-accent: #00c9a7;
+    --lab-blue: #38bdf8;
+    --lab-amber: #fbbf24;
+    --lab-red: #fb7185;
+    --lab-green: #34d399;
+    --lab-purple: #a78bfa;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    font-size: 16px;
+}
+
+body.lab-body {
+    font-family: 'Inter', 'Segoe UI', Roboto, Arial, sans-serif;
+    background: var(--lab-bg-grad);
+    background-color: var(--lab-bg);
+    color: var(--lab-text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Top Navigation Bar */
+.lab-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 24px;
+    background: var(--lab-header-bg);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--lab-border);
+}
+
+.lab-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.lab-logo-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    border-radius: 8px;
+    flex-shrink: 0;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.lab-logo-link:hover {
+    transform: scale(1.04);
+    opacity: 0.92;
+}
+
+.lab-brand img {
+    height: 46px;
+    width: auto;
+    flex-shrink: 0;
+}
+
+.lab-eyebrow {
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--lab-accent);
+}
+
+.lab-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--lab-text);
+    line-height: 1.25;
+}
+
+.exp-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.lab-nav-btn,
+.lab-complete-btn,
+.lab-back-btn,
+.lab-theme-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+    white-space: nowrap;
+}
+
+.lab-theme-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--lab-border);
+    color: var(--lab-text);
+}
+.lab-theme-btn:hover {
+    border-color: var(--lab-amber);
+    color: var(--lab-amber);
+}
+
+.lab-nav-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--lab-border);
+    color: var(--lab-text);
+}
+.lab-nav-btn:hover {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: var(--lab-blue);
+}
+
+.lab-complete-btn {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(52, 211, 153, 0.55);
+    color: #a7f3d0;
+}
+.lab-complete-btn:hover {
+    background: rgba(52, 211, 153, 0.24);
+}
+.lab-complete-btn.is-completed {
+    background: #10b981;
+    border-color: #10b981;
+    color: #031f12;
+    font-weight: 700;
+}
+
+.lab-back-btn {
+    background: transparent;
+    border: 1.5px solid var(--lab-accent);
+    color: var(--lab-accent);
+}
+.lab-back-btn:hover {
+    background: var(--lab-accent);
+    color: #000000;
+}
+
+/* Subbar (shared by Exp 1, 2, 3) */
+.subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 24px;
+    background: var(--lab-subbar-bg);
+    border-bottom: 1px solid var(--lab-border);
+}
+
+/* Main Workspace Layout */
+.lab-shell {
+    width: 100%;
+    max-width: 1460px;
+    margin: 0 auto;
+    padding: 20px 24px 28px;
+    display: grid;
+    grid-template-columns: 345px minmax(0, 1fr);
+    gap: 20px;
+    flex: 1;
+}
+
+.lab-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.lab-main {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}
+
+.lab-card {
+    background: var(--lab-card);
+    border: 1px solid var(--lab-border);
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.lab-card-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--lab-blue);
+    margin-bottom: 14px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--lab-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+/* Overview Banner */
+.overview-banner {
+    background: var(--lab-card);
+    border: 1px solid var(--lab-border);
+    border-left: 4px solid var(--lab-accent);
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.overview-banner .ov-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lab-accent);
+}
+.overview-banner p {
+    font-size: 0.96rem;
+    color: var(--lab-body);
+    line-height: 1.55;
+}
+
+/* Controls */
+.ctrl-block {
+    margin-bottom: 15px;
+}
+.ctrl-block:last-child {
+    margin-bottom: 0;
+}
+
+.ctrl-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 7px;
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--lab-body);
+}
+
+.ctrl-val {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-weight: 700;
+    color: var(--lab-accent);
+    font-size: 0.94rem;
+}
+
+.lab-range {
+    width: 100%;
+    accent-color: var(--lab-accent);
+    cursor: pointer;
+    height: 6px;
+}
+
+.lab-select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--lab-surface);
+    border: 1px solid var(--lab-border);
+    color: var(--lab-text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.preset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.preset-btn {
+    padding: 9px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--lab-border);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--lab-body);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+.preset-btn:hover {
+    border-color: var(--lab-accent);
+    color: #fff;
+    background: rgba(0, 224, 184, 0.14);
+}
+.preset-btn.active {
+    background: var(--lab-accent);
+    border-color: var(--lab-accent);
+    color: #000000;
+    font-weight: 700;
+}
+
+.action-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.lab-btn {
+    flex: 1;
+    min-width: 95px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--lab-border);
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--lab-text);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.lab-btn:hover {
+    border-color: var(--lab-blue);
+    background: rgba(56, 189, 248, 0.18);
+}
+.lab-btn.primary {
+    background: var(--lab-accent);
+    border-color: var(--lab-accent);
+    color: #000000;
+    font-weight: 700;
+}
+.lab-btn.primary:hover {
+    filter: brightness(1.08);
+}
+
+/* Metrics / KPI Cards */
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+}
+
+.metric-card {
+    background: var(--lab-metric);
+    border: 1px solid var(--lab-border);
+    border-radius: 12px;
+    padding: 13px 15px;
+}
+.metric-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--lab-muted);
+    margin-bottom: 5px;
+}
+.metric-value {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 1.24rem;
+    font-weight: 700;
+    color: var(--lab-text);
+}
+.metric-sub {
+    font-size: 0.82rem;
+    color: var(--lab-accent);
+    margin-top: 3px;
+}
+
+/* Stage / Canvas Wrapper */
+.stage-card {
+    padding: 18px;
+}
+
+.stage-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.stage-header h2 {
+    font-size: 1.22rem;
+    font-weight: 700;
+    color: var(--lab-text);
+}
+
+.stage-header p {
+    font-size: 0.92rem;
+    color: var(--lab-muted);
+    margin-top: 3px;
+}
+
+.canvas-frame {
+    position: relative;
+    width: 100%;
+    background: var(--lab-canvas-bg);
+    border: 1px solid var(--lab-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.canvas-frame canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.canvas-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.formula-box {
+    background: rgba(0, 224, 184, 0.08);
+    border-left: 3px solid var(--lab-accent);
+    border-radius: 8px;
+    padding: 11px 13px;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 0.85rem;
+    color: #d1fae5;
+    line-height: 1.6;
+    overflow-x: auto;
+}
+
+.theory-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+}
+
+.theory-box {
+    background: var(--lab-card);
+    border: 1px solid var(--lab-border);
+    border-radius: 12px;
+    padding: 16px;
+}
+.theory-box h4 {
+    font-size: 0.88rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--lab-amber);
+    margin-bottom: 8px;
+}
+.theory-box p,
+.theory-box li {
+    font-size: 0.93rem;
+    color: var(--lab-body);
+    line-height: 1.62;
+}
+.theory-box ul {
+    padding-left: 18px;
+}
+
+/* Concept Check Quiz Widget */
+.quiz-box {
+    background: var(--lab-card);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 14px;
+    padding: 18px;
+}
+
+.quiz-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--lab-border);
+}
+
+.quiz-header h4 {
+    font-size: 0.98rem;
+    color: var(--lab-blue);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.quiz-score {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 0.86rem;
+    color: var(--lab-accent);
+    font-weight: 700;
+}
+
+.quiz-q {
+    margin-bottom: 16px;
+}
+.quiz-q:last-child {
+    margin-bottom: 0;
+}
+
+.quiz-prompt {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--lab-text);
+    margin-bottom: 9px;
+}
+
+.quiz-opts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 8px;
+}
+
+.quiz-opt {
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--lab-border);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--lab-body);
+    font-family: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.quiz-opt:hover {
+    border-color: var(--lab-blue);
+    background: rgba(56, 189, 248, 0.14);
+}
+.quiz-opt.correct {
+    background: rgba(16, 185, 129, 0.24);
+    border-color: #10b981;
+    color: #a7f3d0;
+    font-weight: 700;
+}
+.quiz-opt.wrong {
+    background: rgba(244, 63, 94, 0.22);
+    border-color: #f43f5e;
+    color: #fecdd3;
+}
+
+.quiz-feedback {
+    margin-top: 7px;
+    font-size: 0.86rem;
+    min-height: 1.2em;
+}
+.quiz-feedback.ok {
+    color: #34d399;
+}
+.quiz-feedback.err {
+    color: #fda4af;
+}
+
+/* Unified Experiment Footer (Projector-readable, no student badges) */
+.lab-footer {
+    margin-top: auto;
+    padding: 16px 24px;
+    background: var(--lab-header-bg);
+    border-top: 1px solid var(--lab-border);
+    color: var(--lab-muted);
+    font-size: 0.86rem;
+}
+
+.lab-footer-inner {
+    max-width: 1460px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.lab-footer strong {
+    color: var(--lab-text);
+}
+
+/* Responsive */
+@media (max-width: 1060px) {
+    .lab-shell {
+        grid-template-columns: 1fr;
+    }
+    .canvas-grid-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 720px) {
+    .lab-header {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 12px 16px;
+    }
+    .lab-shell {
+        padding: 14px;
+    }
+    .exp-nav-actions {
+        width: 100%;
+    }
+}
